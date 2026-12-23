@@ -98,17 +98,25 @@ k -n kserve rollout restart deploy/kserve-controller-manager
 k -n kserve rollout status deploy/kserve-controller-manager --timeout=300s
 
 log "Runtimes de modèles (ClusterServingRuntimes : sklearn, triton, ...)"
-# Le fichier contient aussi des LLMInferenceServiceConfig, validés par le webhook du
-# contrôleur llmisvc : il doit tourner pendant l'apply (relance après KSERVE_LIGHT=1).
-k -n kserve scale deploy/llmisvc-controller-manager --replicas=1
-k -n kserve rollout status deploy/llmisvc-controller-manager --timeout=300s
-retry 6 k apply --server-side --force-conflicts -f "${KSERVE_URL}/kserve-cluster-resources.yaml"
-
+RESOURCES_URL="${KSERVE_URL}/kserve-cluster-resources.yaml"
 if [ "${KSERVE_LIGHT:-1}" = "1" ]; then
-  # Contrôleurs des LLMInferenceService et du cache LocalModel : non utilisés dans
-  # le cours, on rend leur mémoire au poste (KSERVE_LIGHT=0 pour les garder).
+  # Le fichier contient aussi des LLMInferenceServiceConfig, inutiles dans le cours : le
+  # webhook llmisvc de la v0.21.0 en refuse une (champ TrustRemoteCode inconnu) et bloquait
+  # l'installation. On ne garde que les autres ressources (ClusterServingRuntimes...).
+  RUNTIMES=$(curl -fsSL --retry 5 "${RESOURCES_URL}" |
+    awk 'BEGIN { RS = "\n---\n"; ORS = "\n---\n" } !/(^|\n)kind: LLMInferenceServiceConfig/')
+  grep -q '^kind: ClusterServingRuntime' <<<"${RUNTIMES}"
+  apply_runtimes() { k apply --server-side --force-conflicts -f - <<<"${RUNTIMES}"; }
+  retry 6 apply_runtimes
+  # Contrôleurs des LLMInferenceService et du cache LocalModel : on rend leur mémoire au
+  # poste (KSERVE_LIGHT=0 pour les garder).
   k -n kserve scale deploy/llmisvc-controller-manager \
     deploy/kserve-localmodel-controller-manager --replicas=0
+else
+  # Ces configurations sont validées par le webhook llmisvc : il doit tourner pendant l'apply.
+  k -n kserve scale deploy/llmisvc-controller-manager --replicas=1
+  k -n kserve rollout status deploy/llmisvc-controller-manager --timeout=300s
+  retry 6 k apply --server-side --force-conflicts -f "${RESOURCES_URL}"
 fi
 
 # --- 4. metrics-server (kubectl top, HPA sur le CPU) ----------------------------

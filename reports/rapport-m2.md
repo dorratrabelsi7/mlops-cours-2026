@@ -13,11 +13,13 @@ Nous avons migré le pipeline DVC du Lab 1 (scoring de crédit, 1000 lignes) ver
 |---|---|---|
 | Installation de zéro (min) | non mesuré | non mesuré |
 | Temps jusqu'au premier run réussi (min) | non mesuré | non mesuré |
-| Durée d'un run complet (min) | non mesuré | non mesuré |
-| Relance avec les mêmes paramètres (min) | non mesuré | non mesuré |
+| Durée d'un run complet (min) | 36 min 8 s au premier run (images téléchargées pendant le run) | 1 min 33 s (`airflow dags test`, images déjà présentes) |
+| Relance avec les mêmes paramètres (min) | 2 min 30 s (cache actif) | non mesuré (pas de cache par step) |
 | Hot-reload : modifier un step et voir le résultat (min) | non mesuré | non mesuré |
 | Lignes de code propres à l'orchestrateur | 282 (components.py 193 + scoring_pipeline.py 89) | 69 (scoring_dag.py) |
 | Mémoire consommée par l'outil (Go, `docker stats`) | ≈ 4,3 (cluster kind entier : KFP + MLflow + S3) | non mesuré |
+
+Mesures de durée du 23/12/2026, sur un cluster recréé, avec l'image `scoring-pipeline:1.2.0`. Les deux durées de run complet ne se comparent pas directement : le premier run KFP inclut le téléchargement des images et un manque de mémoire sur le poste, et son pipeline compte 8 steps (gates du Lab 3) contre 6 tasks pour le DAG. Faute de RAM, le DAG a été exécuté par `airflow dags test` dans un seul conteneur, sans la pile Docker Compose complète ; ses tasks ont bien tourné en pods dans le cluster. Les deux outils obtiennent le même résultat (`roc_auc` = 0,8094).
 
 ## 3. Analyse qualitative
 
