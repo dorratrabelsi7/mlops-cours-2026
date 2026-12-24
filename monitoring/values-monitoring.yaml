@@ -25,8 +25,9 @@ grafana:
       jsonData:
         maxLines: 1000
   resources:
-    requests: {cpu: 50m, memory: 128Mi}
-    limits: {memory: 384Mi}
+    requests: {cpu: 50m, memory: 256Mi}
+    # 384Mi : Grafana 13 reste collé à sa limite et répond 503 (« database: failing »).
+    limits: {memory: 768Mi}
 alertmanager:
   alertmanagerSpec:
     # Les AlertmanagerConfig (étape 8) s'appliquent à toutes les alertes, quel que soit
