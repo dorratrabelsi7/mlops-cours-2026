@@ -100,9 +100,9 @@ s'écarte de la référence du modèle (PSI > 0,2). C'est un signal **précoce**
 encore si le modèle se trompe plus.
 
 **Confirmer** :
-- Dashboard, rangée « Prédictions et vérité terrain » : score, décision, ou les deux ? La
+- Dashboard `scoring-predictions`, partie 1 : score, décision, ou les deux ? La
   fenêtre d'une heure confirme-t-elle ?
-- Rangée « Drift » : une variable d'entrée a-t-elle bougé en même temps ?
+- Dashboard `scoring-overview`, rangée « Drift » : une variable d'entrée a-t-elle bougé en même temps ?
 - Dernier rapport : `aws-lab s3 ls s3://monitoring/prediction-reports/`.
 
 **Agir** :
@@ -117,7 +117,7 @@ encore si le modèle se trompe plus.
 dépasse la référence de plus de 5 %, borne basse de l'intervalle à 95 % comprise. Critique.
 
 **Confirmer** :
-- `ml_performance_cost` contre `ml_performance_reference_cost` ; métrique primaire à côté.
+- Dashboard `scoring-predictions`, partie 2 : `ml_performance_cost` contre `ml_performance_reference_cost` ; métrique primaire à côté.
 - `ml_performance_labeled_rows` et `ml_ground_truth_coverage` : assez de résultats, et pas
   seulement ceux d'une partie des clients ?
 

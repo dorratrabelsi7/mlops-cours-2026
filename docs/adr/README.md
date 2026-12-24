@@ -34,6 +34,6 @@ pour le socle (une seule suffit, mais choisissez une vraie décision) :
 | N° | Titre | Statut | Périmètre | Auteur |
 |---|---|---|---|---|
 | [0000](0000-modele.md) | Modèle d'ADR (non compté) | — | — | — |
-| 0001 | [À compléter] | | | |
+| [0001](0001-surveiller-les-predictions-sans-labels.md) | Alerter tôt sur les prédictions, n'agir que sur la vérité terrain | proposé | ext/drift-predictions | @dorratrabelsi7 |
 | 0002 | [À compléter] | | | |
 | 0003 | [À compléter] | | | |
