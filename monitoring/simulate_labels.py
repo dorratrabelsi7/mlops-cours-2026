@@ -25,7 +25,7 @@ def delayed_labels(
         raise ValueError("missing_rate doit être dans [0, 1[")
     out = df[["prediction_id", "predicted_at", "label"]].copy()
     predicted_at = pd.to_datetime(out["predicted_at"], utc=True, format="ISO8601")
-    available = predicted_at + pd.Timedelta(minutes=delay_minutes)
+    available = predicted_at + pd.to_timedelta(delay_minutes, unit="min")
     out["available_at"] = available.map(lambda t: t.isoformat(timespec="milliseconds"))
     out["label"] = out["label"].astype(int)
     keep = np.random.default_rng(seed).random(len(out)) >= missing_rate
