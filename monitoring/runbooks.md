@@ -92,3 +92,54 @@ le drift n'est plus surveillé.
 **Agir** : causes fréquentes : image absente du registry, Secret `s3-credentials` manquant
 dans `monitoring`, Loki ou Pushgateway injoignable, ConfigMap `scoring-drift-reference`
 absente. Relancer à la main : `kubectl create job --from=cronjob/scoring-drift manual-$(date +%s) -n monitoring`.
+
+## ScoringPredictionDrift
+
+**Signification** : sur les 10 dernières minutes, la distribution des scores ou des décisions
+s'écarte de la référence du modèle (PSI > 0,2). C'est un signal **précoce** : on ne sait pas
+encore si le modèle se trompe plus.
+
+**Confirmer** :
+- Dashboard, rangée « Prédictions et vérité terrain » : score, décision, ou les deux ? La
+  fenêtre d'une heure confirme-t-elle ?
+- Rangée « Drift » : une variable d'entrée a-t-elle bougé en même temps ?
+- Dernier rapport : `aws-lab s3 ls s3://monitoring/prediction-reports/`.
+
+**Agir** :
+- Une variable a changé brutalement d'échelle : chercher un bug chez un client (unité, devise)
+  et le corriger. Ne pas ré-entraîner sur ces données.
+- Changement réel de population : suivre la performance réelle dès que les résultats arrivent.
+- Décisions à fort enjeu en attendant : faire relire les refus par un humain.
+
+## ScoringPerformanceDegradation
+
+**Signification** : sur les dernières demandes au résultat connu, le coût métier par demande
+dépasse la référence de plus de 5 %, borne basse de l'intervalle à 95 % comprise. Critique.
+
+**Confirmer** :
+- `ml_performance_cost` contre `ml_performance_reference_cost` ; métrique primaire à côté.
+- `ml_performance_labeled_rows` et `ml_ground_truth_coverage` : assez de résultats, et pas
+  seulement ceux d'une partie des clients ?
+
+**Agir** :
+- Données corrompues : corriger la source, puis revoir les décisions rendues entre-temps.
+- Mauvaise version déployée : `uv run python -m pipelines.gitops rollback --push`.
+- Vrai changement : ré-entraînement (Lab 6) sur des données récentes et étiquetées. L'alerte
+  porte `ct_trigger: "true"` : le webhook du Lab 6 peut le lancer, la gate garde le dernier mot.
+
+## ScoringPredictionReferenceMissing
+
+**Signification** : la version servie n'a pas de référence ; drift des prédictions et
+performance ne sont pas évalués.
+
+**Agir** : `make pf`, puis `uv run python monitoring/publish_reference.py` avec le modèle servi.
+
+## ScoringPredictionJobStale
+
+**Signification** : le CronJob `scoring-predictions` n'a rien publié depuis 20 minutes. Une
+absence d'alerte ne veut alors plus rien dire.
+
+**Confirmer** : `kubectl get cronjob,jobs -n monitoring`, puis les logs du dernier job
+(`kubectl logs -n monitoring -l app=scoring-predictions --tail=50`).
+
+**Agir** : job suspendu, image absente du registry local, S3 ou Loki injoignable, mémoire (1 Gi).

@@ -1,0 +1,72 @@
+# Extension drift-predictions : archive les prédictions, mesure leur drift puis la performance
+# réelle. Même image que le job de drift du Lab 7, autre commande. Pré-requis (monitoring) :
+#   - Secret s3-credentials (Lab 7) ;
+#   - une référence publiée pour la version servie (monitoring/publish_reference.py).
+# Toutes les 5 minutes pour la démonstration ; toutes les heures suffiraient en production.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scoring-predictions
+  namespace: monitoring
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid          # jamais deux analyses en même temps
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 240
+      template:
+        metadata:
+          labels:
+            app: scoring-predictions
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: predictions
+              image: localhost:5001/scoring-drift:1.1.0
+              imagePullPolicy: IfNotPresent
+              command: ["python", "monitoring/evidently-job/monitor_predictions.py"]
+              env:
+                - name: AWS_ENDPOINT_URL
+                  value: http://s3.storage:8333
+                - name: AWS_DEFAULT_REGION
+                  value: us-east-1
+                # S3 compatible (SeaweedFS) : pas de sommes de contrôle CRC32 imposées par boto3
+                - name: AWS_REQUEST_CHECKSUM_CALCULATION
+                  value: when_required
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef: {name: s3-credentials, key: AWS_ACCESS_KEY_ID}
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef: {name: s3-credentials, key: AWS_SECRET_ACCESS_KEY}
+                - name: LOKI_URL
+                  value: http://loki.monitoring:3100
+                - name: PUSHGATEWAY_URL
+                  value: prometheus-pushgateway.monitoring:9091
+                - name: SHORT_WINDOW_MINUTES
+                  value: "10"
+                - name: LONG_WINDOW_MINUTES
+                  value: "60"
+                - name: MIN_PREDICTIONS
+                  value: "300"
+                - name: PREDICTION_PSI_THRESHOLD
+                  value: "0.2"
+                - name: LABELED_ROWS
+                  value: "1000"
+                - name: MIN_LABELED
+                  value: "300"
+                - name: COST_MARGIN
+                  value: "0.05"
+              resources:
+                requests: {cpu: 200m, memory: 384Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}

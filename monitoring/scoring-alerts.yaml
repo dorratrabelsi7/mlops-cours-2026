@@ -105,6 +105,53 @@ spec:
             description: "Écart de {{ $value | humanizePercentage }} avec les 6 dernières heures."
             runbook: "monitoring/runbooks.md#scoringpositiverateshift"
 
+        # --- Extension drift-predictions : ce que le modèle répond, puis ce qu'il vaut ---
+        # Signal précoce, SANS vrais résultats. Pas de ct_trigger : ré-entraîner demande des
+        # étiquettes, et la cause peut être un simple bug de données chez un client.
+        - alert: ScoringPredictionDrift
+          expr: |
+            max by (model, version, signal) (
+              ml_prediction_drift_detected{model="scoring-model",window="short"}) == 1
+          for: 2m
+          labels: {severity: warning, team: ml-platform}
+          annotations:
+            summary: "Drift des prédictions ({{ $labels.signal }}, modèle v{{ $labels.version }})"
+            description: >-
+              Les réponses du modèle s'écartent de sa référence. Performance réelle encore
+              inconnue : vérifier les données reçues avant toute action.
+            runbook: "monitoring/runbooks.md#scoringpredictiondrift"
+
+        # Signal confirmé par les vrais résultats : la borne basse du coût dépasse la référence
+        - alert: ScoringPerformanceDegradation
+          expr: max by (model, version) (ml_performance_degraded{model="scoring-model"}) == 1
+          for: 2m
+          labels: {severity: critical, team: ml-platform, ct_trigger: "true"}
+          annotations:
+            summary: "Le modèle v{{ $labels.version }} coûte plus cher que prévu"
+            description: >-
+              Coût métier réel par demande au-dessus de la référence (intervalle à 95 %),
+              d'après les demandes au résultat connu. Retour arrière ou ré-entraînement.
+            runbook: "monitoring/runbooks.md#scoringperformancedegradation"
+
+        # Sans référence pour la version servie, les deux alertes ci-dessus sont muettes
+        - alert: ScoringPredictionReferenceMissing
+          expr: max by (model, version) (ml_prediction_reference_missing) == 1
+          for: 10m
+          labels: {severity: warning, team: ml-platform}
+          annotations:
+            summary: "Aucune référence de prédictions pour le modèle v{{ $labels.version }}"
+            description: "Lancer monitoring/publish_reference.py pour cette version."
+            runbook: "monitoring/runbooks.md#scoringpredictionreferencemissing"
+
+        - alert: ScoringPredictionJobStale
+          expr: time() - max(push_time_seconds{job="scoring-predictions"}) > 1200
+          for: 5m
+          labels: {severity: warning, team: ml-platform}
+          annotations:
+            summary: "La surveillance des prédictions n'a rien publié depuis 20 min"
+            description: "Dernière publication il y a {{ $value | humanizeDuration }}."
+            runbook: "monitoring/runbooks.md#scoringpredictionjobstale"
+
         - alert: ScoringNoReplicaAvailable
           expr: |
             (sum(kube_deployment_status_replicas_available{namespace="scoring",
