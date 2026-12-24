@@ -207,8 +207,12 @@ Trois cas (`reports/explanations_local.md`) :
 - **Image** (`reports/trivy_critical.txt`, 24/12/2026) : `scoring-api:1.0.0` contient 53
   vulnérabilités HIGH et aucune CRITICAL, toutes dans les paquets Debian et sans correctif
   publié. Aucune HIGH/CRITICAL dans les paquets Python.
-- **Image durcie** : `packaging/Dockerfile.distroless` (Python 3.12, non-root, sans shell) est écrit, mais
-  l'image n'est **pas encore construite ni scannée** : l'accès à `dhi.io` reste à configurer.
+- **Image durcie** : `scoring-api:distroless` (base `dhi.io/python:3.12-debian13`, Python 3.12.16, UID
+  65532, sans shell) passe à **21 HIGH et 0 CRITICAL**, soit 60 % de moins
+  (`reports/trivy_distroless.txt`) : 20 dans les paquets Debian et 1 dans `setuptools` 70.3.0
+  (CVE-2025-47273), corrigeable en 78.1.1. L'API y répond `healthy` et rend la même probabilité
+  que l'image d'origine sur la requête de test. Elle n'est pas plus légère (454 Mo sur disque
+  contre 402) et n'est **pas encore déployée** : la production utilise l'image de la CI.
 - **ModelScan** : le pickle piégé est détecté (1 CRITICAL, `posix.system`, code retour 1), le
   pickle sain passe (0). ONNX renvoie 3 : le format est ignoré, « aucun problème » ne veut pas
   dire « analysé ». Une CI doit donc échouer sur les codes 1 et 2, pas 3.

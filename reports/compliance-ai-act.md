@@ -39,7 +39,7 @@ imposent déjà intervention humaine et explication.
 | Fichier | Ce qu'il prouve |
 |---|---|
 | `reports/trivy_full.txt`, `reports/trivy_critical.txt` | vulnérabilités de l'image du Lab 4 |
-| `packaging/Dockerfile.distroless` | recette de l'image durcie (image pas encore construite) |
+| `reports/trivy_distroless.txt`, `packaging/Dockerfile.distroless` | image durcie : 21 HIGH au lieu de 53 |
 | `reports/modelscan_pickle.{txt,json}`, `reports/modelscan_onnx.txt` | pickle piégé détecté ; ONNX non exécutable |
 | `reports/fairness_baseline.{txt,json}` | disparités par attribut sensible, au seuil réel |
 | `reports/fairness_mitigated.{txt,json}` | cinq stratégies comparées et test de proxy |
@@ -58,7 +58,8 @@ imposent déjà intervention humaine et explication.
 - Le ratio d'acceptation est sous 0,8 pour les trois attributs sensibles.
 - Sur un cas limite, changer un seul attribut sensible fait refuser le crédit.
 - Trois groupes comptent moins de 30 personnes : l'équité n'y est pas démontrable.
-- 53 vulnérabilités HIGH dans l'image du Lab 4, sans correctif publié.
+- 53 vulnérabilités HIGH dans l'image du Lab 4, encore 21 dans l'image durcie, qui n'est pas
+  déployée en production.
 
 **Non prouvables automatiquement**
 
@@ -79,7 +80,8 @@ imposent déjà intervention humaine et explication.
    voie de recours.
 5. Avant un usage réel : AIPD (RGPD, art. 35), analyse d'impact sur les droits fondamentaux
    (AI Act, art. 27), enregistrement dans la base de l'UE, audit annuel.
-6. Collecter des données récentes, représentatives, avec des groupes assez grands.
+6. Déployer l'image durcie par la CI et bloquer toute vulnérabilité CRITICAL corrigeable.
+7. Collecter des données récentes, représentatives, avec des groupes assez grands.
 
 ## Sources
 
