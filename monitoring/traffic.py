@@ -19,6 +19,7 @@ import argparse
 import os
 import sys
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -57,6 +58,10 @@ def parse_args(argv=None):
     p.add_argument("--batch", type=int, default=1, help="demandes par requête")
     p.add_argument("--data", default=str(ROOT / "data" / "processed" / "test.csv"))
     p.add_argument("--save", help="écrire les demandes envoyées dans ce CSV")
+    p.add_argument(
+        "--save-labels",
+        help="écrire prediction_id et vraie classe dans ce CSV (voir simulate_labels.py)",
+    )
     p.add_argument("--seed", type=int, default=42)
     return p.parse_args(argv)
 
@@ -68,6 +73,11 @@ def load_requests(cfg, path: str) -> pd.DataFrame:
     if missing:
         raise SystemExit(f"Colonnes absentes de {path} : {missing}")
     return df[cfg.features]
+
+
+def load_labels(cfg, path: str) -> pd.Series:
+    """Vraie classe (0/1) de chaque ligne de load_requests, dans le même ordre."""
+    return cfg.encode_target(pd.read_csv(path)[cfg.target])
 
 
 def drift_spec(cfg, args) -> dict[str, str]:
@@ -105,6 +115,7 @@ def main(argv=None) -> int:
     args = parse_args(argv)
     cfg = load_config(ROOT / "dataset.yaml")
     pool = load_requests(cfg, args.data)
+    truth = load_labels(cfg, args.data) if args.save_labels else None
     spec = drift_spec(cfg, args)
     rng = np.random.default_rng(args.seed)
     url = args.url.rstrip("/") + "/predict"
@@ -117,13 +128,15 @@ def main(argv=None) -> int:
     sent = errors = positives = 0
     scores: list[float] = []
     saved: list[pd.DataFrame] = []
+    labels: list[dict] = []
     start = last_report = time.monotonic()
     period = 1.0 / args.rps
     with httpx.Client(headers=headers, timeout=5.0) as client:
         try:
             while args.duration <= 0 or time.monotonic() - start < args.duration:
                 tick = time.monotonic()
-                batch = pool.iloc[rng.integers(0, len(pool), size=args.batch)]
+                picked = rng.integers(0, len(pool), size=args.batch)
+                batch = pool.iloc[picked]
                 batch = apply_drift(cfg, batch, spec)
                 try:
                     r = client.post(url, json={"instances": to_instances(batch)})
@@ -134,6 +147,14 @@ def main(argv=None) -> int:
                     scores += [p["probability"] for p in preds]
                     if args.save:
                         saved.append(batch)
+                    if truth is not None:
+                        # La déformation touche les variables reçues, pas le client : son vrai
+                        # résultat reste celui de test.csv.
+                        now = datetime.now(UTC).isoformat(timespec="milliseconds")
+                        labels += [
+                            {"prediction_id": p["prediction_id"], "predicted_at": now, "label": y}
+                            for p, y in zip(preds, truth.iloc[picked], strict=True)
+                        ]
                 except (httpx.HTTPError, KeyError, ValueError) as e:
                     errors += 1
                     if errors <= 3:
@@ -156,6 +177,9 @@ def main(argv=None) -> int:
     if args.save and saved:
         pd.concat(saved).to_csv(args.save, index=False)
         print(f"Demandes enregistrées dans {args.save}")
+    if args.save_labels and labels:
+        pd.DataFrame(labels).to_csv(args.save_labels, index=False)
+        print(f"{len(labels)} vrais résultats enregistrés dans {args.save_labels}")
     return 0 if sent else 1
 
 
