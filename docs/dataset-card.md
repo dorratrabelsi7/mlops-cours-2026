@@ -1,13 +1,5 @@
 # Dataset card — Statlog German Credit
 
-<!--
-Fiche descriptive du jeu de données (inspirée de « Datasheets for Datasets », Gebru et al., 2021).
-Elle est PRÉ-REMPLIE pour le fil rouge German Credit : si vous gardez ce dataset, relisez-la,
-complétez les champs [À compléter] et ajoutez ce que vous avez découvert vous-mêmes (Lab 3 :
-validation, Lab 8 : équité). Si vous changez de dataset, réécrivez-la entièrement en gardant
-les mêmes sections. Les chiffres doivent être ceux de VOS données (data/raw/dataset.csv).
-Le pré-contrôle de rendu (make check-m10) refuse une fiche qui contient encore « [À compléter ».
--->
 
 | Champ | Valeur |
 |---|---|
@@ -15,12 +7,12 @@ Le pré-contrôle de rendu (make check-m10) refuse une fiche qui contient encore
 | Source | [UCI ML Repository, dataset 144](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) |
 | Licence | CC BY 4.0 (attribution obligatoire, voir « Citation ») |
 | Obtention | `python -m src.download` → `data/raw/dataset.csv` (libellés décodés comme OpenML `credit-g`) |
-| Version suivie | DVC, remote `storage` (`s3://dvc-store/scoring`), hash : [À compléter : `md5` de `data/raw/dataset.csv` dans `dvc.lock`] |
+| Version suivie | DVC, remote `storage` (`s3://dvc-store/scoring`), hash : `24b8e38b9c8688d495afc8eb5cb40127` (`dvc.lock`) |
 | Taille | 1 000 lignes × 21 colonnes (20 variables + cible), ≈ 140 Ko en CSV |
 | Tâche | Classification binaire supervisée |
 | Cible | `credit_risk` ∈ {`good`, `bad`} ; classe positive (à détecter) : `bad` |
-| Responsables de la fiche | [À compléter : @pseudo-1, @pseudo-2] |
-| Dernière mise à jour | [À compléter : AAAA-MM-JJ] |
+| Responsables de la fiche | @dorratrabelsi7 |
+| Dernière mise à jour | 2026-12-25 |
 
 ## 1. Motivation
 
@@ -46,7 +38,7 @@ Le pré-contrôle de rendu (make check-m10) refuse une fiche qui contient encore
     `foreign_worker`.
 - **Répartition de la cible :** 700 `good` (70 %), 300 `bad` (30 %).
 - **Qualité :** aucune valeur manquante, aucun doublon exact (vérifié par
-  [À compléter : la suite GX du Lab 3, ex. `gx/…`]).
+  la suite Great Expectations du Lab 3, dossier `gx/`).
 - **Données personnelles :** pas d'identifiant direct (nom, adresse, numéro). Les lignes
   décrivent néanmoins des personnes physiques (âge, situation familiale, emploi,
   nationalité) : un jeu équivalent issu d'une vraie banque serait soumis au RGPD.
@@ -94,7 +86,7 @@ Déclarés dans `dataset.yaml` → `sensitive`, analysés au Lab 8 et surveillé
   (`handle_unknown="ignore"`). Il est embarqué dans le modèle servi (pas de *skew*
   entraînement / service).
 - Découpage : 80 / 20 stratifié, `random_state` 42 (`dataset.yaml` → `split`).
-- [À compléter : vos transformations supplémentaires éventuelles, ou « aucune ».]
+- Transformation supplémentaire : aucune.
 
 ## 6. Usages
 
@@ -115,8 +107,12 @@ Déclarés dans `dataset.yaml` → `sensitive`, analysés au Lab 8 et surveillé
   commitées dans Git : elles sont versionnées par DVC sur le remote S3 du cours.
 - Le jeu source n'évolue plus. Toute modification locale (nettoyage, enrichissement) passe
   par `src/download.py` ou une étape `dvc.yaml`, jamais par une édition à la main.
-- [À compléter : écarts constatés pendant le projet — anomalies trouvées par GX, drift simulé
-  au Lab 7, etc.]
+- **Écarts constatés pendant le projet :**
+  - le modèle v7, en production, a appris sur un lot où `age`, `duration` et `credit_amount`
+    étaient multipliés par 1,5 (démonstration de ré-entraînement du Lab 6) ; voir la model card ;
+  - le jeu de test ne compte que 200 demandes, dont 39 de moins de 25 ans : un petit écart entre
+    deux modèles n'est pas concluant (ADR-0003) ;
+  - les dérives des Labs 6 et 7 et de l'extension sont **simulées** ; `data/raw/` ne change pas.
 
 ## Citation
 

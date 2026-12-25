@@ -1,9 +1,9 @@
 # ADR-0001 — Alerter tôt sur les prédictions, n'agir que sur la vérité terrain
 
-- **Statut :** proposé
+- **Statut :** accepté
 - **Date :** 2026-12-24
 - **Auteur(s) :** @dorratrabelsi7
-- **Relu par :** à compléter (travail en solo, relecteur à désigner)
+- **Relu par :** personne (travail en solo)
 - **Périmètre :** extension ext/drift-predictions
 - **Liens :** déclaration [#11](https://github.com/mlops-itbs-2026/mlops-cours-2026/issues/11),
   mesures : `reports/drift-predictions/calibration.md`
