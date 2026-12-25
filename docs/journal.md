@@ -65,7 +65,8 @@
 ## S9 — 2026-12-25 — Lab 10 : extension, cloud et documents
 
 - **Fait :** démonstration de l'extension : première alerte 7 min 22 s après le début de la dérive ;
-  API en ligne sur Cloud Run (#26) ; ADR-0001 à 0003, dataset card et README.
+  API en ligne sur Cloud Run (#26) ; ADR-0001 à 0003, dataset card et README ; rapport et poster
+  (#29), slides et vidéo. Pipeline rejoué depuis un clone neuf : mêmes données, mêmes métriques.
 - **Bloqué / appris :** le modèle v8, entraîné sur les bonnes données, ne décide pas mieux que la v7 :
   pas de promotion (ADR-0003).
-- **Prochaine étape :** rapport, poster et préparation de la soutenance du 9 janvier 2027.
+- **Prochaine étape :** répétitions pour la soutenance du 9 janvier 2027.

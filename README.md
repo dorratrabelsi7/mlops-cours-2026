@@ -44,7 +44,8 @@ docker stop scoring
 ```
 
 Installer la suite : `make kfp`, `make kserve`, `make argocd`, `make monitoring`,
-`make external-secrets`. Vérifier un lab : `make check-m5` (de `m0` à `m9`). Les énoncés sont dans
+`make external-secrets`. Vérifier un lab : `make check-m5` (de `m0` à `m9`).
+Avec 8 Go de RAM, `./tools/memoire.sh demo` ou `pipeline` choisit ce qui tourne. Les énoncés sont dans
 [labs/](labs/README.md).
 
 ## Cas d'usage
@@ -102,6 +103,7 @@ confirmation avec les vrais résultats, reçus en retard.
 
 ## Démo
 
+- [Vidéo de démo](docs/demo.webm) (3 min 42), sous-titrée, sans son
 - API en ligne : <https://scoring-api-617850111056.europe-west1.run.app/docs>
 - Extension : une erreur d'unité dans les données déclenche la première alerte en 7 min 22 s ;
   les vrais résultats la confirment 9 min 55 s plus tard.
@@ -116,4 +118,6 @@ Dorra Trabelsi, [@dorratrabelsi7](https://github.com/dorratrabelsi7) ·
 
 - [Rapport technique](docs/rapport.pdf)
 - [Poster A1](docs/poster.pdf)
+- [Slides de soutenance](docs/slides.pdf)
+- [Fiche du jour J](docs/fiche-jour-j.md)
 - Sources et génération des PDF : [docs/livrables/](docs/livrables/build.py)

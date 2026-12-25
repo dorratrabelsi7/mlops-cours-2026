@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Slides — Scoring de crédit</title>
+<style>
+@page{size:320mm 180mm;margin:0}*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#14302f;--mute:#4d6462;--teal:#0f5e59;--hot:#c2410c;--rule:#b9ccc9}
+body{font:20pt/1.4 Ubuntu,sans-serif;color:var(--ink)}
+.s{width:320mm;height:180mm;padding:15mm 20mm 12mm;break-after:page;display:flex;flex-direction:column;overflow:hidden}
+.s:last-child{break-after:auto}
+h1{font-size:60pt;line-height:1.05}h2{font-size:33pt;line-height:1.15;color:var(--teal);margin-bottom:8mm;text-wrap:balance}
+.b{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6mm}
+.t{background:var(--teal);color:#fff;justify-content:center}.t p{font-size:24pt;margin-top:6mm;color:#d3e6e3}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:2.6mm 2mm;border-bottom:.4mm solid var(--rule)}
+th{font-weight:500;border-bottom:.8mm solid var(--teal)}.n{text-align:right;font-variant-numeric:tabular-nums}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:16mm;align-items:center}
+img{max-width:100%;display:block;margin:auto}.hot{color:var(--hot)}li{margin:0 0 4mm 8mm}
+</style></head><body>
+<div class="s t"><h1>Scoring de crédit</h1><p>Repérer les demandes risquées, et savoir vite quand le modèle se trompe.</p><p style="font-size:18pt">Dorra Trabelsi · 9 janvier 2027</p></div>
+<div class="s"><h2>Une erreur coûte cinq fois plus cher que l'autre</h2><div class="b"><table><tr><th>200 demandes de test</th><th class="n">Coût métier</th></tr><tr><td><b>Modèle en production (v7)</b></td><td class="n"><b>105</b></td></tr><tr><td>Tout refuser</td><td class="n">140</td></tr><tr><td>Tout accepter</td><td class="n">300</td></tr></table><p>Accorder à un mauvais payeur coûte 5, refuser un bon payeur coûte 1. Le seuil de décision suit ce coût.</p></div></div>
+<div class="s"><h2>Changer la production, c'est faire un commit</h2><div class="b"><img src="architecture.svg" alt="" style="height:128mm"></div></div>
+<div class="s"><h2>Une nouvelle version reçoit d'abord 10 % du trafic</h2><div class="b"><table><tr><th>Mise en production de l'image 2.1.15</th><th></th></tr><tr><td>Tests, puis image publiée</td><td>GitHub Actions</td></tr><tr><td>Espace de test vérifié</td><td>Argo CD</td></tr><tr><td>Canary</td><td>9 réponses sur 100 par la nouvelle version</td></tr><tr><td>Comparaison</td><td>200 réponses identiques</td></tr><tr><td>Passage à 100 %</td><td>Un commit, annulable par un autre commit</td></tr></table></div></div>
+<div class="s"><h2 class="hot">L'extension alerte avant de connaître les vrais résultats</h2><div class="b k"><table><tr><td><b class="hot">23:55</b></td><td>Montants envoyés × 10</td></tr><tr><td><b class="hot">00:02</b></td><td>Alerte 1 : les réponses ont changé</td></tr><tr><td><b class="hot">00:12</b></td><td>Alerte 2 : le coût réel a augmenté</td></tr></table><img src="../../reports/drift-predictions/dashboard-demo.png" alt=""></div></div>
+<div class="s"><h2>La première alerte demande une enquête, pas un ré-entraînement</h2><div class="b"><p>Ici, la cause était une erreur d'unité : ré-entraîner aurait appris l'erreur.</p><table><tr><th>Réglage</th><th class="n">Fausses alertes</th><th class="n">Dérives moyennes détectées</th></tr><tr><td>100 demandes, PSI &gt; 0,1</td><td class="n">58 %</td><td class="n">100 %</td></tr><tr><td><b>300 demandes, PSI &gt; 0,2</b></td><td class="n"><b>0 %</b></td><td class="n"><b>91 %</b></td></tr></table></div></div>
+<div class="s"><h2>Le modèle refuse plus souvent les moins de 25 ans</h2><div class="b"><table><tr><th>Âge</th><th class="n">Refus</th></tr><tr><td>Moins de 25 ans</td><td class="n"><b>69 %</b></td></tr><tr><td>25 ans et plus</td><td class="n">56 %</td></tr></table><p>Retirer l'âge ne suffit pas : d'autres variables le laissent deviner. Ce modèle ne doit servir à aucune décision réelle.</p></div></div>
+<div class="s"><h2>Pour une vraie banque, il manquerait</h2><div class="b"><ul><li>une personne qui revoit chaque refus, et un recours ;</li><li>des données récentes et plus nombreuses ;</li><li>de vrais résultats, au lieu de résultats simulés ;</li><li>un gain prouvé avant toute promotion : ici, la v8 a été refusée.</li></ul></div></div>
+</body></html>
