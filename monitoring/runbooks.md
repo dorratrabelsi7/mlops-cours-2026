@@ -143,3 +143,14 @@ absence d'alerte ne veut alors plus rien dire.
 (`kubectl logs -n monitoring -l app=scoring-predictions --tail=50`).
 
 **Agir** : job suspendu, image absente du registry local, S3 ou Loki injoignable, mémoire (1 Gi).
+
+## Argo CD : scoring-staging reste « Progressing »
+
+**Signification** : l'API de staging marche, mais elle s'est endormie juste après un déploiement
+et KServe garde l'état « modèle en attente ».
+
+**Confirmer** : `kubectl get isvc scoring-model -n scoring-staging -o jsonpath='{.status.modelStatus}'`
+affiche `InProgress` alors que `READY` vaut `True`.
+
+**Agir** : réveiller l'API avec une requête, puis demander à KServe de relire son état :
+`kubectl annotate isvc scoring-model -n scoring-staging mlops/reveil="$(date +%s)" --overwrite`.

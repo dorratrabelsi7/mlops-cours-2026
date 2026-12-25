@@ -13,6 +13,9 @@ prometheus:
     podMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
 grafana:
+  # Image standard : la variante « distroless » du chart n'a ni shell ni `test`, dont
+  # labs/m7-monitoring/check.sh a besoin pour vérifier le dashboard.
+  image: {tag: "13.2.3"}
   adminPassword: admin            # lab uniquement
   # Pas de NodePort : le port 30080 du poste est déjà celui de Kourier (Lab 5).
   # Accès par port-forward (kubectl -n monitoring port-forward svc/kube-prom-stack-grafana 3000:80)
