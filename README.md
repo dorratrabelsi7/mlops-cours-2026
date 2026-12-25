@@ -37,7 +37,7 @@ Essayer l'API sans cluster, avec l'image publiée :
 
 ```bash
 docker run -d --rm --name scoring -p 8000:8000 \
-  ghcr.io/dorratrabelsi7/mlops-cours-2026/scoring-api:2.1.11
+  ghcr.io/dorratrabelsi7/mlops-cours-2026/scoring-api:2.1.15
 uv run python packaging/sample_request.py |
   curl -s -X POST localhost:8000/predict -H "Content-Type: application/json" -d @-
 docker stop scoring
@@ -99,6 +99,13 @@ confirmation avec les vrais résultats, reçus en retard.
 [PR #25](https://github.com/dorratrabelsi7/mlops-cours-2026/pull/25) ·
 [rapport](reports/drift-predictions/rapport.md) ·
 [ADR-0001](docs/adr/0001-surveiller-les-predictions-sans-labels.md)
+
+## Démo
+
+- API en ligne : <https://scoring-api-617850111056.europe-west1.run.app/docs>
+- Extension : une erreur d'unité dans les données déclenche la première alerte en 7 min 22 s ;
+  les vrais résultats la confirment 9 min 55 s plus tard.
+  [Capture du tableau de bord](reports/drift-predictions/dashboard-demo.png)
 
 ## Équipe
 
