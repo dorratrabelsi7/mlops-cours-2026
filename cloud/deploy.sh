@@ -32,14 +32,14 @@ if ! g iam service-accounts describe "$EMAIL" >/dev/null 2>&1; then
   done
 fi
 
-# Coût borné : zéro instance sans trafic, deux au maximum, CPU facturé pendant les requêtes.
+# Coût minimal : zéro instance sans trafic, une au maximum, CPU facturé pendant les requêtes.
 # LOG_PREDICTIONS=false : l'URL est publique, on n'enregistre pas ce que les visiteurs saisissent.
 g run deploy "$SERVICE" \
   --image "${IMAGE}:${TAG}" \
   --region "$REGION" \
   --port 8000 \
   --cpu 1 --memory 512Mi --concurrency 40 --timeout 30 \
-  --min-instances 0 --max-instances 2 --cpu-throttling \
+  --min-instances 0 --max-instances 1 --cpu-throttling \
   --service-account "$EMAIL" \
   --set-env-vars "LOG_PREDICTIONS=false,MAX_BATCH=100" \
   --startup-probe "httpGet.path=/health,httpGet.port=8000,periodSeconds=2,failureThreshold=30" \
