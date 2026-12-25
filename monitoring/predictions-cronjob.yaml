@@ -57,7 +57,7 @@ spec:
                 - name: MIN_PREDICTIONS
                   value: "300"
                 - name: PREDICTION_PSI_THRESHOLD
-                  value: "0.2"
+                  value: "0.15"
                 - name: LABELED_ROWS
                   value: "1000"
                 - name: MIN_LABELED

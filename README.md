@@ -89,6 +89,11 @@ Régression logistique, `scoring-model` v7, mesurée sur les 200 demandes de tes
 | ROC AUC | **0,803** | 0,5 | 0,5 |
 | Coût métier | **105** | 140 | 300 |
 
+Le modèle en production n'est pas celui que `dvc repro` recrée. La v7 a appris sur un lot où trois
+variables étaient multipliées par 1,5 (démonstration du Lab 6). `dvc repro` entraîne sur les données
+d'origine et donne les métriques de la v8 : ROC AUC 0,809, coût 108. L'écart de coût n'est pas
+significatif, donc la v7 est gardée.
+
 Limite importante : les moins de 25 ans sont plus souvent refusés (69 % contre 56 %). Détails dans
 la [model card](model-card/model-card.md) ; choix de cette version :
 [ADR-0003](docs/adr/0003-garder-le-modele-v7-en-production.md).
