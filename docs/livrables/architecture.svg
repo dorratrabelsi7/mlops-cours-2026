@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1012 356" font-family="Ubuntu, sans-serif" role="img" aria-label="Architecture de bout en bout">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5b7472"/></marker></defs>
+<line x1="225" y1="48.0" x2="263" y2="48.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="487" y1="48.0" x2="525" y2="48.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="749" y1="48.0" x2="787" y2="48.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="899.0" y1="95" x2="899.0" y2="131" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="787" y1="178.0" x2="749" y2="178.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="525" y1="178.0" x2="487" y2="178.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="899.0" y1="225" x2="899.0" y2="261" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="375.0" y1="225" x2="375.0" y2="261" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="525" y1="308.0" x2="487" y2="308.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="263" y1="308.0" x2="225" y2="308.0" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="113.0" y1="261" x2="113.0" y2="225" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<line x1="113.0" y1="131" x2="113.0" y2="95" stroke="#5b7472" stroke-width="3" marker-end="url(#a)"/>
+<rect x="4" y="4" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="113.0" y="45" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Données</text><text x="113.0" y="73" text-anchor="middle" font-size="18" fill="#14302f">DVC + S3</text>
+<rect x="266" y="4" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="375.0" y="45" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Pipeline</text><text x="375.0" y="73" text-anchor="middle" font-size="18" fill="#14302f">Kubeflow, 3 gates</text>
+<rect x="528" y="4" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="637.0" y="45" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Registre</text><text x="637.0" y="73" text-anchor="middle" font-size="18" fill="#14302f">MLflow @champion</text>
+<rect x="790" y="4" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="899.0" y="45" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Tests et image</text><text x="899.0" y="73" text-anchor="middle" font-size="18" fill="#14302f">GitHub Actions</text>
+<rect x="4" y="134" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="113.0" y="175" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Ré-entraînement</text><text x="113.0" y="203" text-anchor="middle" font-size="18" fill="#14302f">webhook + gate</text>
+<rect x="266" y="134" width="218" height="88" rx="6" fill="#0f5e59" stroke="#0f5e59" stroke-width="2"/><text x="375.0" y="175" text-anchor="middle" font-size="23" font-weight="700" fill="#ffffff">API de scoring</text><text x="375.0" y="203" text-anchor="middle" font-size="18" fill="#ffffff">KServe, canary</text>
+<rect x="528" y="134" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="637.0" y="175" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Déploiement</text><text x="637.0" y="203" text-anchor="middle" font-size="18" fill="#14302f">Git + Argo CD</text>
+<rect x="790" y="134" width="218" height="88" rx="6" fill="#e6f0ee" stroke="#0f5e59" stroke-width="2"/><text x="899.0" y="175" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Image publiée</text><text x="899.0" y="203" text-anchor="middle" font-size="18" fill="#14302f">GHCR</text>
+<rect x="4" y="264" width="218" height="88" rx="6" fill="#fdeee4" stroke="#c2410c" stroke-width="2"/><text x="113.0" y="305" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Alertes</text><text x="113.0" y="333" text-anchor="middle" font-size="18" fill="#14302f">Alertmanager</text>
+<rect x="266" y="264" width="218" height="88" rx="6" fill="#fdeee4" stroke="#c2410c" stroke-width="2"/><text x="375.0" y="305" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Surveillance</text><text x="375.0" y="333" text-anchor="middle" font-size="18" fill="#14302f">Prometheus, Evidently</text>
+<rect x="528" y="264" width="218" height="88" rx="6" fill="#fdeee4" stroke="#c2410c" stroke-width="2"/><text x="637.0" y="305" text-anchor="middle" font-size="23" font-weight="700" fill="#14302f">Vrais résultats</text><text x="637.0" y="333" text-anchor="middle" font-size="18" fill="#14302f">reçus en retard</text>
+<rect x="790" y="264" width="218" height="88" rx="6" fill="#0f5e59" stroke="#0f5e59" stroke-width="2"/><text x="899.0" y="305" text-anchor="middle" font-size="23" font-weight="700" fill="#ffffff">API en ligne</text><text x="899.0" y="333" text-anchor="middle" font-size="18" fill="#ffffff">Google Cloud Run</text>
+</svg>

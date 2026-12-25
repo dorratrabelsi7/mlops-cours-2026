@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Rapport technique — Scoring de crédit</title>
+<style>
+:root{--ink:#14302f;--mute:#4d6462;--teal:#0f5e59;--pale:#e6f0ee;--hot:#c2410c;--rule:#c5d5d2}
+*{box-sizing:border-box}
+body{margin:0;font:10.6pt/1.48 Ubuntu,sans-serif;color:var(--ink)}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+h2{font-size:16pt;color:var(--teal);margin:0 0 3mm}
+h3{font-size:11.5pt;margin:4.5mm 0 1.5mm}
+p{margin:0 0 2.5mm}ul{margin:0 0 2.5mm;padding-left:5mm}li{margin-bottom:1mm}
+a{color:var(--teal)}
+section{margin-top:9mm}section.new{break-before:page;margin-top:0}
+.side{display:grid;grid-template-columns:1fr 62mm;gap:7mm;align-items:start}.side figure{margin:0}
+h2,h3{break-after:avoid}table,figure{break-inside:avoid}
+table{width:100%;border-collapse:collapse;margin:1mm 0 4mm;font-size:9.6pt}
+th{text-align:left;border-bottom:1.5pt solid var(--teal);padding:1.2mm 2mm}
+td{border-bottom:.5pt solid var(--rule);padding:1.2mm 2mm;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:"Ubuntu Mono",monospace;font-size:.96em}
+pre{background:var(--pale);padding:3mm;font:8.7pt/1.4 "Ubuntu Mono",monospace;margin:0 0 3mm;white-space:pre-wrap}
+figure{margin:2mm 0 4mm}figure img{width:100%;display:block}
+figcaption{font-size:8.5pt;color:var(--mute);margin-top:1.5mm}
+.cover{height:258mm;display:flex;flex-direction:column;justify-content:space-between}
+.cover h1{font-size:34pt;margin:55mm 0 5mm;color:var(--teal)}
+.cover .sub{font-size:14pt;color:var(--mute);max-width:130mm;line-height:1.4}
+.cover td{font-size:10.5pt}.cover td:first-child{width:42mm;color:var(--mute)}
+.lim{background:#fdeee4;padding:3mm 4mm;margin:0 0 3.5mm}
+.lim p:last-child{margin:0}
+</style></head><body>
+
+<div class="cover">
+<div><h1>Scoring de crédit</h1>
+<p class="sub">Une API qui estime le risque d'une demande de crédit, et la chaîne MLOps qui la construit, la déploie et la surveille.</p></div>
+<table>
+<tr><td>Auteur du projet</td><td>Dorra Trabelsi, <a href="https://github.com/dorratrabelsi7">@dorratrabelsi7</a> (travail en solo)</td></tr>
+<tr><td>Dataset</td><td>Statlog German Credit (UCI, CC BY 4.0)</td></tr>
+<tr><td>Extension</td><td><code>ext/drift-predictions</code> (★★★)</td></tr>
+<tr><td>Projet en ligne</td><td><a href="https://scoring-api-617850111056.europe-west1.run.app/docs">scoring-api-617850111056.europe-west1.run.app/docs</a></td></tr>
+<tr><td>Dépôt</td><td><a href="https://github.com/dorratrabelsi7/mlops-cours-2026">github.com/dorratrabelsi7/mlops-cours-2026</a>, tag <code>final</code></td></tr>
+<tr><td>Soutenance</td><td>9 janvier 2027</td></tr>
+</table></div>
+
+<section class="new"><h2>1. Résumé exécutif</h2>
+<p>Une banque veut repérer les demandes de crédit risquées. Se tromper n'a pas le même prix dans les deux sens : accorder un crédit à un mauvais payeur coûte 5, refuser un bon payeur coûte 1. Le projet fournit une API qui donne une probabilité de défaut et une décision, et surtout la chaîne qui l'entoure : données versionnées, ré-entraînement contrôlé, déploiement progressif, surveillance et audit.</p>
+<table>
+<tr><th>Chiffre clé</th><th class="n">Valeur</th><th>Comment le lire</th></tr>
+<tr><td>Coût métier du modèle en production (v7)</td><td class="n"><b>105</b></td><td>Sur 200 demandes de test ; tout refuser coûterait 140, tout accepter 300</td></tr>
+<tr><td>ROC AUC</td><td class="n"><b>0,803</b></td><td>0,5 correspond au hasard</td></tr>
+<tr><td>Première alerte de l'extension</td><td class="n"><b>7 min 22 s</b></td><td>Après le début d'une erreur de données, 9 min 55 s avant la confirmation par les vrais résultats</td></tr>
+</table>
+<p><b>À retenir.</b> La latence et le taux de succès restent parfaits quand un modèle se trompe : il faut surveiller ses réponses, puis ses résultats. Le modèle reste un exercice : il refuse plus souvent les moins de 25 ans et ne doit servir à aucune décision réelle.</p>
+</section>
+
+<section><h2>2. Cas d'usage et données</h2>
+<p>Une règle métier simple (par exemple refuser au-delà d'un montant) serait plus facile à expliquer, mais elle combinerait mal 20 variables. Un modèle linéaire garde une bonne part de cette lisibilité : chaque variable a un poids.</p>
+<table>
+<tr><th>Caractéristique</th><th>Valeur</th></tr>
+<tr><td>Contenu</td><td>1 000 demandes <b>accordées</b> par une banque allemande en 1973-1975</td></tr>
+<tr><td>Variables</td><td>7 numériques, 13 catégorielles ; aucune valeur manquante, aucun doublon</td></tr>
+<tr><td>Cible</td><td>300 mauvais payeurs (30 %), 700 bons payeurs</td></tr>
+<tr><td>Découpage</td><td>800 pour l'entraînement, 200 pour le test, stratifié, graine 42</td></tr>
+<tr><td>Attributs sensibles</td><td>Âge, situation personnelle, travailleur étranger</td></tr>
+</table>
+<p>Trois limites pèsent sur tout le reste. Les demandes refusées à l'époque sont absentes (biais de sélection). Les mauvais payeurs sont surreprésentés, donc les probabilités ne valent pas pour une vraie population. Enfin, 200 demandes de test, dont 39 de moins de 25 ans, ne permettent pas de départager deux modèles proches. Détails dans la <a href="https://github.com/dorratrabelsi7/mlops-cours-2026/blob/main/docs/dataset-card.md">dataset card</a>.</p>
+</section>
+
+<section class="new"><h2>3. Architecture du socle</h2>
+<figure><img src="architecture.svg" alt="Schéma de bout en bout">
+<figcaption>De la donnée à l'API, puis retour vers le ré-entraînement. En vert plein : les deux API qui répondent. En orange : ce que surveille l'extension.</figcaption></figure>
+<table>
+<tr><th>Brique</th><th>Rôle dans ce projet</th></tr>
+<tr><td>DVC, S3 (SeaweedFS)</td><td>Chaque version des données et du modèle correspond à un commit</td></tr>
+<tr><td>Kubeflow Pipelines</td><td>Enchaîne l'entraînement et arrête tout si une des trois gates échoue</td></tr>
+<tr><td>MLflow</td><td>Garde les essais et désigne le modèle en production par l'alias <code>@champion</code></td></tr>
+<tr><td>GitHub Actions, GHCR</td><td>Teste le code, construit l'image, la démarre, la fait prédire, puis la publie</td></tr>
+<tr><td>Argo CD</td><td>Applique ce qui est écrit dans Git et annule toute modification faite à la main</td></tr>
+<tr><td>KServe</td><td>Sert l'API, ajoute des pods sous charge, partage le trafic entre deux versions</td></tr>
+<tr><td>Prometheus, Grafana, Loki, Evidently</td><td>Mesurent le service, les données reçues et les réponses du modèle</td></tr>
+<tr><td>Cloud Run</td><td>Héberge la version publique de l'API</td></tr>
+</table>
+<p>Le principe qui relie ces briques : <b>changer la production, c'est faire un commit</b>. Un retour arrière est donc un autre commit, et l'historique Git est le journal des mises en production. Tout ce qui dépend des données (colonnes, cible, coûts, attributs sensibles) est lu dans un seul fichier, <code>dataset.yaml</code>.</p>
+<p>Trois décisions non imposées sont écrites dans des ADR : alerter sur les prédictions sans attendre les vrais résultats (<a href="https://github.com/dorratrabelsi7/mlops-cours-2026/blob/main/docs/adr/0001-surveiller-les-predictions-sans-labels.md">0001</a>), héberger l'API sur Cloud Run (<a href="https://github.com/dorratrabelsi7/mlops-cours-2026/blob/main/docs/adr/0002-heberger-api-sur-cloud-run.md">0002</a>), garder le modèle v7 (<a href="https://github.com/dorratrabelsi7/mlops-cours-2026/blob/main/docs/adr/0003-garder-le-modele-v7-en-production.md">0003</a>).</p>
+</section>
+
+<section class="new"><h2>4. Modèle, validation et résultats</h2>
+<p>Le modèle est une régression logistique, choisie par recherche de réglages (22 essais suivis dans MLflow). Le seuil de décision, 0,318, vient de la matrice de coûts et non du 0,5 habituel.</p>
+<table>
+<tr><th>Mesure (200 demandes de test)</th><th class="n">Modèle v7</th><th class="n">Tout refuser</th><th class="n">Tout accepter</th></tr>
+<tr><td>ROC AUC</td><td class="n"><b>0,803</b></td><td class="n">0,5</td><td class="n">0,5</td></tr>
+<tr><td>Coût métier</td><td class="n"><b>105</b></td><td class="n">140</td><td class="n">300</td></tr>
+<tr><td>Mauvais payeurs refusés</td><td class="n">87 %</td><td class="n">100 %</td><td class="n">0 %</td></tr>
+<tr><td>Taux de refus</td><td class="n">58,5 %</td><td class="n">100 %</td><td class="n">0 %</td></tr>
+<tr><td>Exactitude</td><td class="n">63,5 %</td><td class="n">30 %</td><td class="n">70 %</td></tr>
+</table>
+<p>L'exactitude est plus basse que « tout accepter ». C'est voulu : le modèle refuse 65 bons payeurs pour ne laisser passer que 8 mauvais payeurs sur 60.</p>
+<h3>Trois gates avant toute promotion</h3>
+<ul>
+<li><b>Données</b> (Great Expectations) : un lot aux variables multipliées par 2 a été refusé avant l'entraînement.</li>
+<li><b>Dérive</b> entre l'entraînement et le test (KS, chi², PSI).</li>
+<li><b>Modèle</b> : ROC AUC d'au moins 0,70, coût pas plus élevé que celui du champion, tests de comportement.</li>
+</ul>
+<h3>Un ré-entraînement refusé</h3>
+<p>L'audit du Lab 8 a montré que la v7 avait appris sur des données déformées : pour la démonstration du Lab 6, trois variables étaient multipliées par 1,5. Une v8 a donc été entraînée sur les données d'origine.</p>
+<table>
+<tr><th>Même jeu de test</th><th class="n">v7</th><th class="n">v8</th></tr>
+<tr><td>ROC AUC</td><td class="n">0,803</td><td class="n">0,809</td></tr>
+<tr><td>Coût métier</td><td class="n">105</td><td class="n">108</td></tr>
+<tr><td>Refus des moins de 25 ans / des autres</td><td class="n">69 % / 56 %</td><td class="n">77 % / 60 %</td></tr>
+</table>
+<p>L'écart de coût n'est pas significatif (intervalle à 95 % : −10 à +12). <b>La v8 n'a pas été promue</b> : ses données sont meilleures, mais rien ne prouve qu'elle décide mieux, et l'équité serait plutôt moins bonne. Un changement en production doit apporter une preuve.</p>
+</section>
+
+<section><h2>5. Mise en service : KServe et cloud</h2>
+<h3>Sur le cluster</h3>
+<p>L'API FastAPI exécute le modèle au format ONNX, 57 fois plus rapide que scikit-learn sur une demande. L'image est passée de 535 à 402 Mo, tourne sans droits administrateur et contient le modèle : elle démarre sans MLflow.</p>
+<table>
+<tr><th>Utilisateurs simultanés</th><th class="n">Requêtes/s</th><th class="n">P50</th><th class="n">P95</th><th class="n">P99</th><th class="n">Erreurs</th></tr>
+<tr><td>100</td><td class="n">457</td><td class="n">10 ms</td><td class="n">67 ms</td><td class="n">140 ms</td><td class="n">0 %</td></tr>
+<tr><td>500</td><td class="n">1 195</td><td class="n">200 ms</td><td class="n">330 ms</td><td class="n">740 ms</td><td class="n">0 %</td></tr>
+<tr><td>1 000</td><td class="n">1 227</td><td class="n">590 ms</td><td class="n">870 ms</td><td class="n">1 800 ms</td><td class="n">0,02 %</td></tr>
+</table>
+<p>Entre 500 et 1 000 utilisateurs, le débit ne monte presque plus : les 5 pods autorisés sont limités par leur CPU. L'objectif de latence (P95 sous 200 ms) tient à 100 utilisateurs, pas à 500. En trafic normal (20 requêtes/s), le P95 est d'environ 5 ms.</p>
+<p>Une nouvelle version reçoit d'abord 10 % du trafic. Pour la dernière mise en production (image 2.1.15, 25 décembre), les 200 demandes de test ont été envoyées aux deux versions : réponses identiques, puis passage à 100 %.</p>
+<h3>En ligne, sur Google Cloud Run</h3>
+<p>La même image répond en HTTPS à l'adresse donnée en couverture. Un script déploie le tag de la production, un autre vérifie la santé, la version du modèle et une prédiction.</p>
+<table>
+<tr><th>Choix</th><th>Raison</th></tr>
+<tr><td>0 instance sans trafic, 1 au maximum</td><td>Le coût reste proche de zéro ; la première requête après une pause attend le démarrage</td></tr>
+<tr><td>Compte de service sans aucun rôle</td><td>Une faille dans l'API ne donne accès à rien d'autre</td></tr>
+<tr><td>Pas d'enregistrement des demandes</td><td>L'adresse est publique : on ne garde pas ce que saisissent les visiteurs</td></tr>
+<tr><td>Alerte de budget à 1 $</td><td>Prévient tôt, mais ne bloque pas les dépenses</td></tr>
+</table>
+<p>AWS ECS Express Mode a été écarté parce que son équilibreur de charge est facturé en continu, et un cluster géré parce qu'il coûterait la même chose avec ou sans visiteurs.</p>
+</section>
+
+<section><h2>6. Exploitation : CI/CD, surveillance, incidents</h2>
+<h3>Quand on pousse un commit</h3>
+<p>La CI vérifie le style, lance les tests, construit l'image et la fait prédire. Elle écrit ensuite le nouveau tag dans la configuration de l'environnement de test, qu'Argo CD applique. La production, elle, ne change que par une commande volontaire.</p>
+<h3>Quand les données dérivent</h3>
+<p>Toutes les 15 minutes, un job compare les demandes reçues aux données d'entraînement. Au Lab 6, la boucle complète a été chronométrée : de la dérive détectée au nouveau modèle servi à 100 %, <b>8 min 24 s</b>, dont la moitié dans le pipeline.</p>
+<table>
+<tr><th>Alerte</th><th>Ce qu'elle signale</th><th>Gravité</th></tr>
+<tr><td><code>ScoringErrorBudgetBurn</code></td><td>Le budget d'erreurs (objectif : 99,5 % de succès) fond trop vite</td><td>Critique</td></tr>
+<tr><td><code>ScoringNoReplicaAvailable</code></td><td>Plus aucun pod ne répond</td><td>Critique</td></tr>
+<tr><td><code>ScoringHighLatency</code></td><td>P95 au-dessus de 200 ms</td><td>Attention</td></tr>
+<tr><td><code>ScoringDataDrift</code></td><td>Une variable reçue a changé</td><td>Attention</td></tr>
+<tr><td><code>ScoringPositiveRateShift</code></td><td>Le taux de refus s'écarte de plus de 10 points</td><td>Attention</td></tr>
+</table>
+<p>Chaque alerte renvoie vers une fiche : ce qu'elle veut dire, comment confirmer, quoi faire. Une alerte à part surveille le job de dérive lui-même, car un job arrêté ressemble à une situation normale.</p>
+<h3>Un incident réel</h3>
+<table>
+<tr><td><b>Symptôme</b></td><td>Grafana répondait 503 et affichait <code>database: failing</code>.</td></tr>
+<tr><td><b>Fausse piste</b></td><td>Le message accuse la base de données, qui fonctionnait.</td></tr>
+<tr><td><b>Cause</b></td><td>Limite de 384 Mio : le processus était collé à son plafond et passait un tiers de son temps à attendre de la mémoire.</td></tr>
+<tr><td><b>Correction</b></td><td>Limite portée à 768 Mio dans la configuration versionnée.</td></tr>
+<tr><td><b>Leçon</b></td><td>Regarder la mémoire et le CPU d'un pod avant de croire son message d'erreur.</td></tr>
+</table>
+</section>
+
+<section><h2>7. Gouvernance</h2>
+<h3>Équité</h3>
+<table>
+<tr><th>Attribut</th><th class="n">Écart de refus</th><th class="n">Ratio d'acceptation</th><th>Lecture</th></tr>
+<tr><td>Âge (moins de 25 ans / autres)</td><td class="n">13 points</td><td class="n">0,70</td><td>69 % de refus contre 56 %</td></tr>
+<tr><td>Situation personnelle</td><td class="n">19 points</td><td class="n">0,61</td><td>Deux groupes de moins de 15 personnes</td></tr>
+<tr><td>Travailleur étranger</td><td class="n">26 points</td><td class="n">0,61</td><td>Un groupe de 6 personnes : aucune conclusion</td></tr>
+</table>
+<p>Aucun attribut n'atteint 0,80, la règle des 4/5. Pour l'âge, une partie de l'écart suit le risque observé (49 % de défauts contre 25 %) : parmi les bons payeurs, les refus à tort sont proches (50 % contre 46 %).</p>
+<p><b>Retirer l'âge ne suffit pas</b> : sur le modèle entraîné avec les données d'origine, l'écart passe seulement de 17 à 15 points, car d'autres variables laissent deviner l'âge. Une correction du seuil par groupe réduit l'écart à 1 point pour un coût de 120, mais elle utilise l'âge pour décider : c'est un choix juridique et éthique, pas seulement technique. Elle n'a pas été mise en production.</p>
+<h3>Explicabilité</h3>
+<div class="side"><p>Les valeurs SHAP montrent que l'état du compte courant pèse le plus (0,53), devant l'épargne (0,28) et le poids de la mensualité (0,25). Trois décisions sont expliquées une par une dans <code>reports/explanations_local.md</code> : une acceptation nette, un refus net et un cas limite. Aucun attribut sensible n'arrive en tête, mais <code>personal_status</code> est sixième : il compte dans la décision.</p>
+<figure><img src="../../reports/shap_summary_bar.png" alt="Importance des variables (SHAP)"><figcaption>Influence moyenne de chaque variable (SHAP).</figcaption></figure></div>
+<h3>Sécurité</h3>
+<ul>
+<li><b>Image</b> : une variante sans système d'exploitation complet passe de 53 à 21 vulnérabilités élevées.</li>
+<li><b>Modèle</b> : le format ONNX n'exécute pas de code, au contraire de pickle, piégé et détecté au Lab 8.</li>
+<li><b>Accès</b> : l'API tourne avec un compte qui ne peut ni créer un pod ni lister les secrets ; aucun secret n'est dans Git.</li>
+</ul>
+<h3>AI Act et RGPD</h3>
+<p>L'octroi de crédit à des personnes est un usage à <b>haut risque</b> (annexe III). Le projet couvre en partie la documentation, la journalisation et la robustesse. Il manque l'essentiel pour un usage réel : une revue humaine des refus et une procédure de recours. L'article 22 du RGPD l'exige déjà.</p>
+</section>
+
+<section class="new"><h2>8. Extension : <code>drift-predictions</code></h2>
+<p>Une banque ne sait que des mois plus tard si un crédit est remboursé. L'extension répond à deux questions, dans cet ordre : <b>les réponses du modèle ont-elles changé ?</b> puis <b>est-il devenu mauvais ?</b></p>
+<table>
+<tr><th></th><th>1. Drift des prédictions</th><th>2. Performance réelle</th></tr>
+<tr><td>Vrais résultats</td><td>Inutiles</td><td>Joints par identifiant, quand ils arrivent</td></tr>
+<tr><td>Règle</td><td>PSI &gt; 0,2 sur 10 min, au moins 300 demandes</td><td>Borne basse du coût &gt; référence + 5 %, au moins 300 résultats</td></tr>
+<tr><td>Suite</td><td>Enquête humaine</td><td>Retour arrière ou ré-entraînement</td></tr>
+</table>
+<p><b>Démonstration</b> (modèle v8, espace isolé). Un client envoie des montants multipliés par 10 à 23:55:31. La première alerte part à <b>00:02:53</b>, la seconde à <b>00:12:48</b>. Les vrais résultats sont simulés et arrivent 8 minutes après chaque demande.</p>
+<figure><img src="../../reports/drift-predictions/dashboard-demo.png" alt="Tableau de bord de la démonstration" style="width:74%;margin:auto">
+<figcaption>En haut, les réponses changent (refus : 64 % → 95 %). Au milieu, le coût réel dépasse la référence (0,646 contre 0,540 par demande).</figcaption></figure>
+<p><b>Fausses alertes.</b> 200 fenêtres simulées par cas pour choisir la taille et le seuil :</p>
+<table><tr><th>Réglage</th><th class="n">Fausses alertes (trafic normal)</th><th class="n">Détection (montants × 2,5)</th></tr>
+<tr><td>100 demandes, PSI &gt; 0,1</td><td class="n">58 %</td><td class="n">100 %</td></tr>
+<tr><td>100 demandes, PSI &gt; 0,2</td><td class="n">9,5 %</td><td class="n">98,5 %</td></tr>
+<tr><td><b>300 demandes, PSI &gt; 0,2 (retenu)</b></td><td class="n"><b>0 %</b></td><td class="n"><b>91 %</b></td></tr></table>
+<p><b>Pourquoi la première alerte ne ré-entraîne pas :</b> ici la cause est un bug d'unité. Un ré-entraînement aurait appris sur des données fausses. <b>Tests :</b> 15 tests automatiques, dont un vérifie que le job n'utilise jamais un résultat « du futur ». <b>Limites :</b> le trafic de démonstration vient des 200 demandes qui servent aussi de référence, donc les fausses alertes seraient plus fréquentes en vrai ; et une banque ne connaît le résultat que des crédits accordés, ce qui biaiserait la mesure.</p>
+</section>
+
+<section><h2>9. Compromis, difficultés, améliorations</h2>
+<h3>Choix faits faute de mieux</h3>
+<table>
+<tr><th>Choix</th><th>Ce qu'il coûte</th></tr>
+<tr><td>Cluster local avec 8 Go de mémoire, là où 16 sont conseillés</td><td>Impossible de tout allumer ensemble : Kubeflow ou Argo CD ont dû être arrêtés pendant certaines mesures</td></tr>
+<tr><td>Dérives et vrais résultats simulés</td><td>La mécanique est prouvée, pas l'efficacité sur de vraies données</td></tr>
+<tr><td>Travail en solo</td><td>Aucune relecture par une autre personne : les tests et la CI ne la remplacent pas</td></tr>
+<tr><td>Modèle v7 conservé</td><td>Il a appris sur trois variables déformées, documenté dans la model card</td></tr>
+</table>
+<h3>Difficultés rencontrées</h3>
+<ul>
+<li><b>Une gate trop indulgente.</b> La règle « coût pas plus élevé que le champion » a promu un modèle évalué sur le même lot déformé que son entraînement. Il faudrait un jeu de test fixe et un gain minimal.</li>
+<li><b>Une alerte restée muette.</b> Au Lab 7, l'alerte sur le taux de refus n'a pas sonné : sa référence de 6 heures contenait surtout la dérive. L'extension compare donc à une référence figée, propre à chaque version du modèle.</li>
+<li><b>Un registre reparti de v1.</b> Le rapport du Lab 6 parle des modèles v13 à v15, alors que la production sert aujourd'hui la v7 : ces numéros ne se comparent pas.</li>
+</ul>
+<h3>Pour une vraie banque</h3>
+<ol>
+<li>Une revue humaine de chaque refus, et une procédure de recours.</li>
+<li>Des données récentes, plus nombreuses, avec une analyse des demandes refusées.</li>
+<li>Une promotion par pull request, avec le rapport de la gate, au lieu d'un commit direct du robot.</li>
+<li>Une durée de conservation pour les prédictions archivées, qui sont des données personnelles.</li>
+<li>Le déploiement cloud lancé par la CI, sans clé enregistrée.</li>
+</ol>
+</section>
+
+<section class="new"><h2>Annexe — Reproduire et vérifier</h2>
+<pre>git clone https://github.com/dorratrabelsi7/mlops-cours-2026.git &amp;&amp; cd mlops-cours-2026
+cp .env.example .env &amp;&amp; make up &amp;&amp; make pf
+set -a &amp;&amp; . ./.env &amp;&amp; set +a
+uv sync &amp;&amp; uv run dvc repro &amp;&amp; uv run dvc push
+uv run pytest tests
+PROJECT_ID=mon-projet ./cloud/deploy.sh</pre>
+<table>
+<tr><th>Document</th><th>Emplacement dans le dépôt</th></tr>
+<tr><td>Décisions (ADR-0001 à 0003)</td><td><code>docs/adr/</code></td></tr>
+<tr><td>Model card, dataset card</td><td><code>model-card/model-card.md</code>, <code>docs/dataset-card.md</code></td></tr>
+<tr><td>Extension : rapport et calibration</td><td><code>reports/drift-predictions/</code></td></tr>
+<tr><td>Rapports de lab, audits de sécurité et d'équité</td><td><code>reports/</code></td></tr>
+<tr><td>Fiches d'intervention</td><td><code>monitoring/runbooks.md</code></td></tr>
+<tr><td>Journal de bord</td><td><code>docs/journal.md</code></td></tr>
+</table>
+</section>
+</body></html>
