@@ -1,5 +1,5 @@
 # Image du job de drift (CronJob). Contexte de build = RACINE du repo, comme l'API :
-#   docker build -f monitoring/evidently-job/Dockerfile -t localhost:5001/scoring-drift:1.0.0 .
+#   docker build -f monitoring/evidently-job/Dockerfile -t localhost:5001/scoring-drift:1.1.0 .
 # Elle embarque dataset.yaml et src/dataset_config.py : la liste des variables vient du contrat.
 
 FROM python:3.12-slim AS builder
@@ -20,6 +20,7 @@ ENV PYTHONPATH=/deps \
     HOME=/tmp
 COPY dataset.yaml ./
 COPY src/__init__.py src/dataset_config.py src/
-COPY monitoring/evidently-job/calc_drift.py monitoring/evidently-job/
+COPY monitoring/evidently-job/calc_drift.py monitoring/evidently-job/monitor_predictions.py \
+     monitoring/evidently-job/
 USER 10001:10001
 CMD ["python", "monitoring/evidently-job/calc_drift.py"]

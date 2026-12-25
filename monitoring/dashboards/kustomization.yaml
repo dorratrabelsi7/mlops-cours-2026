@@ -8,6 +8,7 @@ configMapGenerator:
   - name: scoring-dashboards
     files:
       - scoring-overview.json
+      - scoring-predictions.json
     options:
       disableNameSuffixHash: true      # nom stable : une seule ConfigMap, mise à jour en place
       labels:

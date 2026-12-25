@@ -6,3 +6,4 @@
 !src/dataset_config.py
 !monitoring/evidently-job/requirements.txt
 !monitoring/evidently-job/calc_drift.py
+!monitoring/evidently-job/monitor_predictions.py
