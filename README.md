@@ -10,6 +10,17 @@ une brique, et le résultat final est votre mini-projet.
 > (chacun crée le sien). Ajoutez votre partenaire et l'enseignant comme collaborateurs.
 > Détails : Lab 0, étape 3.
 
+## Projet en ligne
+
+- **URL :** <https://scoring-api-617850111056.europe-west1.run.app/docs> (essayer une prédiction : `POST /predict`, « Try it out »)
+- **Fournisseur :** Google Cloud, service Cloud Run, région `europe-west1`
+- **Modèle servi :** `scoring-model@champion`, version visible sur [`/metadata`](https://scoring-api-617850111056.europe-west1.run.app/metadata)
+- **Déployer ou vérifier :** `PROJECT_ID=mon-projet ./cloud/deploy.sh`, puis
+  `./cloud/verify.sh https://scoring-api-617850111056.europe-west1.run.app` ; détails dans [cloud/README.md](cloud/README.md)
+
+Sans trafic, l'API s'éteint : la première requête peut prendre quelques secondes. Les données
+saisies ne sont pas enregistrées.
+
 ## Démarrage
 
 ```bash
