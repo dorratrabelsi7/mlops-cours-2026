@@ -1,68 +1,118 @@
-# Cours MLOps — repo du cours (2026)
+# Scoring de crédit — Dorra Trabelsi
 
-Repo de travail du cours **Machine Learning Operations** (36 h, cycle ingénieur informatique).
-Vous le copiez au Lab 0 et vous y travaillez **jusqu'à la soutenance** : chaque lab y ajoute
-une brique, et le résultat final est votre mini-projet.
+Une API qui estime le risque de non-remboursement d'une demande de crédit, avec toute la chaîne
+MLOps autour : données versionnées, ré-entraînement, déploiement, surveillance et audit.
+Projet pédagogique : **ne pas utiliser pour une vraie décision de crédit**.
 
-> [!NOTE]
-> **En binôme**, deux organisations au choix : un repo commun (un membre le crée à partir de
-> celui-ci, bouton **Use this template** ou fork, l'autre le clone) ou deux repos coordonnés
-> (chacun crée le sien). Ajoutez votre partenaire et l'enseignant comme collaborateurs.
-> Détails : Lab 0, étape 3.
+## Organisation du binôme
+
+Travail **en solo**, avec l'accord de l'enseignant. Repo unique :
+<https://github.com/dorratrabelsi7/mlops-cours-2026>
 
 ## Projet en ligne
 
-- **URL :** <https://scoring-api-617850111056.europe-west1.run.app/docs> (essayer une prédiction : `POST /predict`, « Try it out »)
+- **URL :** <https://scoring-api-617850111056.europe-west1.run.app/docs>
+  (`POST /predict`, puis « Try it out »)
 - **Fournisseur :** Google Cloud, service Cloud Run, région `europe-west1`
-- **Modèle servi :** `scoring-model@champion`, version visible sur [`/metadata`](https://scoring-api-617850111056.europe-west1.run.app/metadata)
-- **Déployer ou vérifier :** `PROJECT_ID=mon-projet ./cloud/deploy.sh`, puis
-  `./cloud/verify.sh https://scoring-api-617850111056.europe-west1.run.app` ; détails dans [cloud/README.md](cloud/README.md)
+  ([ADR-0002](docs/adr/0002-heberger-api-sur-cloud-run.md))
+- **Déployer :** `gcloud auth login`, puis `PROJECT_ID=mon-projet ./cloud/deploy.sh`
+- **Mettre à jour le modèle :** la CI publie une nouvelle image, elle passe en production sur kind,
+  puis la même commande la déploie en ligne ; détails dans [cloud/README.md](cloud/README.md)
 
 Sans trafic, l'API s'éteint : la première requête peut prendre quelques secondes. Les données
 saisies ne sont pas enregistrées.
 
-## Démarrage
+## Démarrage rapide
+
+Prérequis : Docker, kind, kubectl, helm, uv, git ; 16 Go de RAM conseillés.
 
 ```bash
-git clone git@github.com:VOTRE_USER/mlops-cours-2026.git && cd mlops-cours-2026
-make prefetch    # avant la séance : images du socle (~3 Go)
-make up          # cluster kind + registry + stockage S3 (SeaweedFS) + MLflow
-make pf          # accès depuis le poste : S3 :8333, filer :8888, MLflow :5000
-uv sync          # environnement Python du cours (Python 3.12)
+git clone https://github.com/dorratrabelsi7/mlops-cours-2026.git && cd mlops-cours-2026
+cp .env.example .env && make up && make pf      # cluster kind, S3, MLflow
+set -a && . ./.env && set +a
+uv sync && uv run dvc repro && uv run dvc push  # données, entraînement, évaluation
 ```
 
-Puis suivez le [Lab 0](labs/m0-setup/README.md) jusqu'au bout : `make check-m0` n'est vert
-qu'une fois toutes ses étapes faites (bucket de test, smoke tests, premier commit).
+Essayer l'API sans cluster, avec l'image publiée :
 
-Prérequis : Docker, kind, kubectl, helm, k9s, uv, git (installés au Lab 0).
-**16 Go de RAM requis** à partir du Lab 2 (8 Go suffisent pour les Labs 0 et 1) : sinon,
-prévenez l'enseignant dès la première séance (poste de l'école, VM, ou binôme équipé).
+```bash
+docker run -d --rm --name scoring -p 8000:8000 \
+  ghcr.io/dorratrabelsi7/mlops-cours-2026/scoring-api:2.1.15
+uv run python packaging/sample_request.py |
+  curl -s -X POST localhost:8000/predict -H "Content-Type: application/json" -d @-
+docker stop scoring
+```
 
-## Contenu
+Installer la suite : `make kfp`, `make kserve`, `make argocd`, `make monitoring`,
+`make external-secrets`. Vérifier un lab : `make check-m5` (de `m0` à `m9`). Les énoncés sont dans
+[labs/](labs/README.md).
 
-| Dossier | Rôle |
+## Cas d'usage
+
+Une banque veut repérer les demandes risquées. Accorder un crédit à un mauvais payeur coûte 5 fois
+plus que refuser un bon payeur : le seuil de décision (0,318) suit ce coût, pas l'exactitude.
+
+## Données
+
+[Statlog German Credit](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) (UCI,
+CC BY 4.0) : 1 000 demandes de 1973-1975, 20 variables, 30 % de mauvais payeurs. 800 lignes servent
+à l'entraînement, 200 au test. Limites et biais : [dataset card](docs/dataset-card.md).
+
+## Architecture
+
+```text
+ DVC + S3 ──► Kubeflow Pipelines ──► MLflow ──► GitHub Actions ──► GHCR
+ données      3 gates : données,     registre   tests, image       │
+              drift, modèle          @champion                     ├──► Cloud Run (en ligne)
+    ▲                                                              ▼
+    │                                              Git ──► Argo CD ──► KServe (canary)
+    │                                                                    │
+    └── ré-entraînement ◄── alertes ◄── Prometheus, Grafana, Evidently ◄─┘
+```
+
+| Dossier | Contenu |
 |---|---|
-| `labs/` | Énoncés des 10 labs (0 à 9) et du mini-projet, scripts `check.sh` ([sommaire](labs/README.md)) |
-| `infra/` | Installation des briques (`versions.env` = versions de référence) |
-| `dataset.yaml`, `src/` | Contrat de données et code socle (credit scoring par défaut) |
-| `docs/` | Gabarits du mini-projet : journal, ADR, dataset card, rapport, soutenance, syllabus |
-| `rag/` | Projet Python isolé du Lab 9 (LLMOps) |
-| `tools/` | Générateur PDF des énoncés, vérificateur énoncé ↔ fichiers |
+| `src/`, `pipelines/` | Entraînement, validation, ré-entraînement, GitOps |
+| `packaging/`, `serving/`, `k8s/`, `cloud/` | API, KServe, manifests, déploiement en ligne |
+| `monitoring/` | Alertes, tableaux de bord, drift, extension |
+| `governance/`, `model-card/`, `rag/` | Équité et explicabilité, model card, assistant du Lab 9 |
 
-Le reste (pipelines, API, manifests, monitoring…) est créé par vous, lab après lab.
+Décisions : [index des ADR](docs/adr/README.md).
 
-## Le mini-projet en bref
+## Modèle et résultats
 
-Socle vérifié par `make check-m0` … `make check-m8` + une **extension personnelle** par étudiant
-+ soutenance de 25 minutes avec **défi en direct**. Jalons : J0 (fin S3), J1 (fin S8),
-J2 (fin S11), tag `final` 48 h avant la soutenance. Tout est dans
-[`labs/m10-capstone/README.md`](labs/m10-capstone/README.md).
+Régression logistique, `scoring-model` v7, mesurée sur les 200 demandes de test :
 
-> [!TIP]
-> Au jalon J1, remplacez ce README par celui de votre projet (le sommaire du cours reste dans
-> `labs/README.md`).
+| Mesure | v7 | Tout refuser | Tout accepter |
+|---|---|---|---|
+| ROC AUC | **0,803** | 0,5 | 0,5 |
+| Coût métier | **105** | 140 | 300 |
 
-## Signaler une erreur
+Limite importante : les moins de 25 ans sont plus souvent refusés (69 % contre 56 %). Détails dans
+la [model card](model-card/model-card.md) ; choix de cette version :
+[ADR-0003](docs/adr/0003-garder-le-modele-v7-en-production.md).
 
-Ouvrez une *issue* sur le repo du cours (`mlops-itbs-2026/mlops-cours-2026`) ; les corrections par
-pull request sont bienvenues, en particulier pour le troubleshooting et les versions d'outils.
+## Extensions
+
+**`drift-predictions`** (★★★), @dorratrabelsi7 : alerte quand les réponses du modèle changent, puis
+confirmation avec les vrais résultats, reçus en retard.
+[PR #25](https://github.com/dorratrabelsi7/mlops-cours-2026/pull/25) ·
+[rapport](reports/drift-predictions/rapport.md) ·
+[ADR-0001](docs/adr/0001-surveiller-les-predictions-sans-labels.md)
+
+## Démo
+
+- API en ligne : <https://scoring-api-617850111056.europe-west1.run.app/docs>
+- Extension : une erreur d'unité dans les données déclenche la première alerte en 7 min 22 s ;
+  les vrais résultats la confirment 9 min 55 s plus tard.
+  [Capture du tableau de bord](reports/drift-predictions/dashboard-demo.png)
+
+## Équipe
+
+Dorra Trabelsi, [@dorratrabelsi7](https://github.com/dorratrabelsi7) ·
+[journal de bord](docs/journal.md)
+
+## Livrables
+
+- Rapport : `docs/rapport.pdf` (en préparation)
+- Poster : `docs/poster.pdf` (en préparation)

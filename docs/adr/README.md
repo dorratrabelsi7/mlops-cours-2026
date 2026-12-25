@@ -34,6 +34,6 @@ pour le socle (une seule suffit, mais choisissez une vraie décision) :
 | N° | Titre | Statut | Périmètre | Auteur |
 |---|---|---|---|---|
 | [0000](0000-modele.md) | Modèle d'ADR (non compté) | — | — | — |
-| [0001](0001-surveiller-les-predictions-sans-labels.md) | Alerter tôt sur les prédictions, n'agir que sur la vérité terrain | proposé | ext/drift-predictions | @dorratrabelsi7 |
-| 0002 | [À compléter] | | | |
-| 0003 | [À compléter] | | | |
+| [0001](0001-surveiller-les-predictions-sans-labels.md) | Alerter tôt sur les prédictions, n'agir que sur la vérité terrain | accepté | ext/drift-predictions | @dorratrabelsi7 |
+| [0002](0002-heberger-api-sur-cloud-run.md) | Héberger l'API publique sur Google Cloud Run | accepté | socle (Lab 10) | @dorratrabelsi7 |
+| [0003](0003-garder-le-modele-v7-en-production.md) | Garder le modèle v7 en production plutôt que promouvoir la v8 | accepté | socle (Labs 6 et 8) | @dorratrabelsi7 |

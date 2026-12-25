@@ -1,37 +1,71 @@
-# Journal de bord du binôme
+# Journal de bord
 
-<!--
-Mode d'emploi (à garder en tête du fichier) :
-- Une entrée par séance (et par session de travail importante hors séance), la plus récente en bas.
-- 3 à 5 lignes : qui a piloté, ce qui a été fait, ce qui a bloqué ou ce qui a été appris,
-  la prochaine étape. Pas de roman : c'est un outil de pilotage, pas un rapport.
-- Titre d'entrée au format exact « ## S<n> — AAAA-MM-JJ — <sujet> » (date réelle) :
-  le pré-contrôle de rendu (make check-m10) compte les entrées datées.
-- Liez les PR, issues et ADR (#12, docs/adr/0003-...). Les problèmes non résolus restent
-  visibles : c'est précisément ce qui aide l'enseignant à vous débloquer.
-- L'entrée d'exemple ci-dessous (date AAAA-MM-JJ) n'est pas comptée ; supprimez-la
-  quand vous aurez écrit la vôtre.
--->
+**Équipe :** @dorratrabelsi7 (Dorra Trabelsi), en solo avec l'accord de l'enseignant
+**Repo :** https://github.com/dorratrabelsi7/mlops-cours-2026
+**Dataset :** german-credit (fil rouge)
+**Extension :** @dorratrabelsi7 → ext/drift-predictions
+([déclaration](https://github.com/mlops-itbs-2026/mlops-cours-2026/issues/11))
 
-**Binôme :** [À compléter : @pseudo-github-1 (Prénom Nom), @pseudo-github-2 (Prénom Nom)]
-**Repo :** [À compléter : https://github.com/VOTRE_USER/mlops-cours-2026]
-**Dataset :** [À compléter : german-credit (fil rouge) ou nom du dataset validé + lien de l'issue]
-**Extensions :** [À compléter à la S8 : @pseudo-1 → ext/<nom> · @pseudo-2 → ext/<nom>]
+> Journal rédigé le 25 décembre 2026 à partir de l'historique Git, des PR et des rapports de lab.
+> Les dates sont celles des commits ; S1, S2… numérotent les sessions de travail.
 
-## S0 — AAAA-MM-JJ — Exemple d'entrée (à supprimer)
+## S1 — 2026-11-03 — Labs 0 et 1 : installation, données et suivi des runs
 
-- **Pilote / copilote :** @alice / @bob
-- **Fait :** Lab 1 étapes 1 à 5 ; `dvc push` OK ; premier run MLflow dans l'expérience `scoring` (#3).
-- **Bloqué / appris :** `dvc push` refusé (identifiants absents de `.dvc/config.local`, corrigé).
-- **Prochaine étape :** Bob pilote le Lab 1 étapes 6-8 ; ouvrir l'ADR 0001 (métrique de promotion).
+- **Fait :** cluster et outils (#1), données versionnées avec DVC, entraînement suivi dans MLflow,
+  recherche de réglages (22 runs).
+- **Bloqué / appris :** script de vérification non exécutable, corrigé (#2).
+- **Prochaine étape :** feature store et fin du Lab 1.
 
-<!-- Vos entrées commencent ici. Modèle :
+## S2 — 2026-11-09 — Lab 1 : feature store et reproductibilité
 
-## S1 — AAAA-MM-JJ — Lab 0 : setup
+- **Fait :** Feast (`scoring_v1`), instructions pour tout reproduire (#3).
+- **Prochaine étape :** orchestrer l'entraînement.
 
-- **Pilote / copilote :**
-- **Fait :**
-- **Bloqué / appris :**
-- **Prochaine étape :**
+## S3 — 2026-11-10 — Lab 2 : pipelines Kubeflow et Airflow
 
--->
+- **Fait :** le même pipeline dans les deux outils, rapport de comparaison (#4).
+- **Prochaine étape :** arrêter le pipeline quand les données sont mauvaises.
+
+## S4 — 2026-11-17 — Labs 3 et 4 : gates de validation et image de l'API
+
+- **Fait :** contrat Great Expectations, détection de drift, validation du modèle (#5) ; API FastAPI
+  avec le modèle ONNX (#6).
+- **Bloqué / appris :** image de 535 Mo, ramenée à 402 Mo en retirant des dépendances inutiles.
+- **Prochaine étape :** servir l'API sur Kubernetes.
+
+## S5 — 2026-11-19 — Labs 5 et 6 : KServe, CI/CD et ré-entraînement
+
+- **Fait :** autoscaling, canary et test de charge (#10) ; CI GitHub Actions, Argo CD et
+  ré-entraînement automatique (#13, #14, #15).
+- **Bloqué / appris :** à plus de 500 utilisateurs, le débit ne monte plus : chaque pod est limité par
+  son CPU.
+- **Prochaine étape :** surveiller l'API.
+
+## S6 — 2026-12-03 — Lab 7 : métriques de l'API
+
+- **Fait :** métriques Prometheus et journal des prédictions (#20), mise en production par canary.
+- **Prochaine étape :** tableaux de bord, alertes et drift.
+
+## S7 — 2026-12-23 — Labs 0 à 7 : revalidation et monitoring
+
+- **Fait :** corrections des Labs 0 à 6 (#21) ; Prometheus, Grafana, alertes et job de drift.
+- **Bloqué / appris :** la numérotation du registre MLflow est repartie de v1 : le rapport du Lab 6 (novembre) parle
+  des modèles v13 à v15, alors que le modèle en production aujourd'hui est la v7.
+- **Prochaine étape :** terminer le Lab 7.
+
+## S8 — 2026-12-24 — Labs 7, 8 et 9 : drift, gouvernance et RAG
+
+- **Fait :** Lab 7 (#22), audit d'équité et de sécurité (#23), assistant RAG évalué avec Ragas (#24),
+  extension `drift-predictions` (#25).
+- **Bloqué / appris :** 8 Go de RAM ne suffisent pas pour tout lancer ensemble : il a fallu suspendre
+  des services pendant le Lab 9. L'audit montre que le modèle en production a appris sur des données
+  déformées par la démonstration du Lab 6.
+- **Prochaine étape :** démonstration de l'extension et déploiement cloud.
+
+## S9 — 2026-12-25 — Lab 10 : extension, cloud et documents
+
+- **Fait :** démonstration de l'extension : première alerte 7 min 22 s après le début de la dérive ;
+  API en ligne sur Cloud Run (#26) ; ADR-0001 à 0003, dataset card et README.
+- **Bloqué / appris :** le modèle v8, entraîné sur les bonnes données, ne décide pas mieux que la v7 :
+  pas de promotion (ADR-0003).
+- **Prochaine étape :** rapport, poster et préparation de la soutenance du 9 janvier 2027.
