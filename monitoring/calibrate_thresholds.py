@@ -4,6 +4,7 @@ Rejoue hors ligne des fenêtres tirées de test.csv, avec le modèle de l'API : 
 (toute alerte est fausse) et trafic déformé (toute absence d'alerte est un oubli).
     uv run python monitoring/calibrate_thresholds.py [--runs 200]
 Écrit reports/drift-predictions/calibration.md.
+MODEL_PATH permet de viser un autre export que packaging/model/model.onnx.
 """
 
 import argparse
@@ -25,7 +26,7 @@ SCENARIOS = {
     "crédit × 10 (erreur d'unité)": {"credit_amount": "10"},
 }
 SIZES = (100, 300, 1000)
-PSI_LEVELS = (0.1, 0.2, 0.25)
+PSI_LEVELS = (0.1, 0.15, 0.2, 0.25)
 
 
 def main() -> int:

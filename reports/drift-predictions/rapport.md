@@ -21,7 +21,7 @@ vrais résultats, en retard ──► S3 ground-truth ──┐        job monit
 |---|---|---|
 | Question | Les réponses ont-elles changé ? | Le modèle est-il devenu mauvais ? |
 | Vrais résultats | Inutiles | Nécessaires |
-| Règle | PSI > 0,2, au moins 300 demandes en 10 min | Borne basse du coût > référence + 5 %, au moins 300 résultats |
+| Règle | PSI > 0,15, au moins 300 demandes en 10 min | Borne basse du coût > référence + 5 %, au moins 300 résultats |
 | Suite | Enquête humaine | Retour arrière, ou ré-entraînement (`ct_trigger`) |
 
 **Démonstration (24-25/12/2026, modèle v8, 5 requêtes/s).** Un client envoie les montants
@@ -36,10 +36,15 @@ multipliés par 10 (erreur d'unité). Les vrais résultats arrivent 8 minutes ap
 
 ![Tableau de bord de la démonstration](dashboard-demo.png)
 
-**Fausses alertes.** 200 fenêtres par cas, détail dans [calibration.md](calibration.md). Avec 300
-demandes et un PSI de 0,2 : 0 % de fausses alertes, 91 % de détection sur une dérive modérée
-(crédit × 2,5). Avec 100 demandes et un PSI de 0,1, le trafic normal serait en alerte dans 58 % des
-cas. L'alerte 2 détecte mal une dérive modérée (9 à 16 %) : le coût y monte peu.
+**Fausses alertes (modèle v7, en production).** 200 fenêtres par cas, détail dans
+[calibration.md](calibration.md). Avec 300 demandes et un PSI de 0,15 : 0 % de fausses alertes,
+88,5 % de détection sur une dérive modérée (crédit × 2,5). Avec 100 demandes et un PSI de 0,1, le
+trafic normal serait en alerte dans 62,5 % des cas. L'alerte 2 détecte mal une dérive modérée (1 à
+3 %) : le coût y monte peu.
+
+**Seuil corrigé.** La démonstration ci-dessus utilisait un seuil de 0,2, choisi avec la v8. Sur la
+v7, il ne détectait que 48,5 % des dérives modérées : il est passé à 0,15. Le seuil est à recalibrer
+à chaque changement de modèle.
 
 **Compromis.** Voir [ADR-0001](../../docs/adr/0001-surveiller-les-predictions-sans-labels.md).
 

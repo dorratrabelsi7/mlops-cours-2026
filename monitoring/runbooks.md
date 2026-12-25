@@ -96,7 +96,7 @@ absente. Relancer à la main : `kubectl create job --from=cronjob/scoring-drift 
 ## ScoringPredictionDrift
 
 **Signification** : sur les 10 dernières minutes, la distribution des scores ou des décisions
-s'écarte de la référence du modèle (PSI > 0,2). C'est un signal **précoce** : on ne sait pas
+s'écarte de la référence du modèle (PSI > 0,15). C'est un signal **précoce** : on ne sait pas
 encore si le modèle se trompe plus.
 
 **Confirmer** :

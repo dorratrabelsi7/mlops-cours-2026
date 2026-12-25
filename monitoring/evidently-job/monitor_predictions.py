@@ -40,7 +40,7 @@ WINDOWS = {
     "long": int(env("LONG_WINDOW_MINUTES", "60")),
 }
 MIN_PREDICTIONS = int(env("MIN_PREDICTIONS", "300"))  # en dessous, le PSI est trop bruité
-PREDICTION_PSI = float(env("PREDICTION_PSI_THRESHOLD", "0.2"))
+PREDICTION_PSI = float(env("PREDICTION_PSI_THRESHOLD", "0.15"))
 # Performance : les N dernières demandes dont le vrai résultat est connu
 LABELED_ROWS = int(env("LABELED_ROWS", "1000"))
 MIN_LABELED = int(env("MIN_LABELED", "300"))

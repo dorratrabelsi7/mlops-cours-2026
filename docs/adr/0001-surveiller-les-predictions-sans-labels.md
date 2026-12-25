@@ -29,20 +29,23 @@ faux négatif qui coûte 5 fois un faux positif.
 
 Nous utilisons deux alertes, avec deux rôles différents.
 
-1. **`ScoringPredictionDrift` (warning)** : PSI du score ou de la décision > 0,2 sur 10 minutes,
+1. **`ScoringPredictionDrift` (warning)** : PSI du score ou de la décision > 0,15 sur 10 minutes,
    avec au moins 300 demandes. Elle demande une **enquête**, jamais un ré-entraînement.
 2. **`ScoringPerformanceDegradation` (critical)** : coût métier réel par demande au-dessus de la
    référence de plus de 5 %, **borne basse de l'intervalle à 95 % comprise**, avec au moins 300
    résultats connus. Elle seule porte `ct_trigger`, donc peut lancer le ré-entraînement du Lab 6.
 
-Seuils choisis sur 200 tirages par cas (modèle v8) :
+Seuils choisis sur 200 tirages par cas, avec le modèle en production (v7) :
 
 | Réglage | Fausses alertes (trafic normal) | Détection (crédit × 2,5) |
 |---|---|---|
-| 100 demandes, PSI > 0,1 | 58 % | 100 % |
-| 100 demandes, PSI > 0,2 | 9,5 % | 98,5 % |
-| **300 demandes, PSI > 0,2** | **0 %** | **91 %** |
-| 300 demandes, PSI > 0,25 | 0 % | 72,5 % |
+| 100 demandes, PSI > 0,1 | 62,5 % | 95,5 % |
+| 300 demandes, PSI > 0,1 | 3,5 % | 99 % |
+| **300 demandes, PSI > 0,15** | **0 %** | **88,5 %** |
+| 300 demandes, PSI > 0,2 | 0 % | 48,5 % |
+
+Le seuil était d'abord de 0,2, choisi avec la v8 (91 % de détection). La même mesure sur la v7 ne
+donne que 48,5 % : **le seuil dépend du modèle, il est à recalibrer à chaque promotion**.
 
 La référence est propre à chaque version de modèle : comparer les réponses d'un nouveau modèle à
 celles de l'ancien déclencherait une alerte à chaque déploiement.

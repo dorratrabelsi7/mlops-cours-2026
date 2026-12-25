@@ -185,17 +185,18 @@ figcaption{font-size:8.5pt;color:var(--mute);margin-top:1.5mm}
 <table>
 <tr><th></th><th>1. Drift des prédictions</th><th>2. Performance réelle</th></tr>
 <tr><td>Vrais résultats</td><td>Inutiles</td><td>Joints par identifiant, quand ils arrivent</td></tr>
-<tr><td>Règle</td><td>PSI &gt; 0,2 sur 10 min, au moins 300 demandes</td><td>Borne basse du coût &gt; référence + 5 %, au moins 300 résultats</td></tr>
+<tr><td>Règle</td><td>PSI &gt; 0,15 sur 10 min, au moins 300 demandes</td><td>Borne basse du coût &gt; référence + 5 %, au moins 300 résultats</td></tr>
 <tr><td>Suite</td><td>Enquête humaine</td><td>Retour arrière ou ré-entraînement</td></tr>
 </table>
 <p><b>Démonstration</b> (modèle v8, espace isolé). Un client envoie des montants multipliés par 10 à 23:55:31. La première alerte part à <b>00:02:53</b>, la seconde à <b>00:12:48</b>. Les vrais résultats sont simulés et arrivent 8 minutes après chaque demande.</p>
-<figure><img src="../../reports/drift-predictions/dashboard-demo.png" alt="Tableau de bord de la démonstration" style="width:74%;margin:auto">
+<figure><img src="../../reports/drift-predictions/dashboard-demo.png" alt="Tableau de bord de la démonstration" style="width:58%;margin:auto">
 <figcaption>En haut, les réponses changent (refus : 64 % → 95 %). Au milieu, le coût réel dépasse la référence (0,646 contre 0,540 par demande).</figcaption></figure>
-<p><b>Fausses alertes.</b> 200 fenêtres simulées par cas pour choisir la taille et le seuil :</p>
+<p><b>Fausses alertes.</b> 200 fenêtres simulées par cas, avec le modèle en production (v7) :</p>
 <table><tr><th>Réglage</th><th class="n">Fausses alertes (trafic normal)</th><th class="n">Détection (montants × 2,5)</th></tr>
-<tr><td>100 demandes, PSI &gt; 0,1</td><td class="n">58 %</td><td class="n">100 %</td></tr>
-<tr><td>100 demandes, PSI &gt; 0,2</td><td class="n">9,5 %</td><td class="n">98,5 %</td></tr>
-<tr><td><b>300 demandes, PSI &gt; 0,2 (retenu)</b></td><td class="n"><b>0 %</b></td><td class="n"><b>91 %</b></td></tr></table>
+<tr><td>100 demandes, PSI &gt; 0,1</td><td class="n">62,5 %</td><td class="n">95,5 %</td></tr>
+<tr><td>300 demandes, PSI &gt; 0,2 (premier réglage)</td><td class="n">0 %</td><td class="n">48,5 %</td></tr>
+<tr><td><b>300 demandes, PSI &gt; 0,15 (retenu)</b></td><td class="n"><b>0 %</b></td><td class="n"><b>88,5 %</b></td></tr></table>
+<p>Le premier réglage, choisi avec la v8, détectait 91 % des dérives moyennes sur la v8 mais seulement 48,5 % sur la v7 : le seuil est à recalibrer à chaque nouveau modèle.</p>
 <p><b>Pourquoi la première alerte ne ré-entraîne pas :</b> ici la cause est un bug d'unité. Un ré-entraînement aurait appris sur des données fausses. <b>Tests :</b> 15 tests automatiques, dont un vérifie que le job n'utilise jamais un résultat « du futur ». <b>Limites :</b> le trafic de démonstration vient des 200 demandes qui servent aussi de référence, donc les fausses alertes seraient plus fréquentes en vrai ; et une banque ne connaît le résultat que des crédits accordés, ce qui biaiserait la mesure.</p>
 </section>
 

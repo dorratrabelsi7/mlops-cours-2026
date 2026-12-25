@@ -69,4 +69,6 @@
   (#29), slides et vidéo. Pipeline rejoué depuis un clone neuf : mêmes données, mêmes métriques.
 - **Bloqué / appris :** le modèle v8, entraîné sur les bonnes données, ne décide pas mieux que la v7 :
   pas de promotion (ADR-0003).
+- **Corrigé :** le seuil de l'alerte précoce avait été choisi avec la v8 ; sur la v7 il ne détectait que
+  48,5 % des dérives modérées. Passé de 0,2 à 0,15 : 88,5 %, toujours sans fausse alerte sur 200 tirages.
 - **Prochaine étape :** répétitions pour la soutenance du 9 janvier 2027.
