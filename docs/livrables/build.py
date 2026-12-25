@@ -1,4 +1,4 @@
-"""Génère docs/rapport.pdf (A4) et docs/poster.pdf (A1) à partir des pages HTML de ce dossier.
+"""Génère docs/rapport.pdf (A4), docs/poster.pdf (A1) et docs/slides.pdf depuis ce dossier.
 
 uvx --with playwright playwright install --only-shell chromium   (une fois)
 uv run --no-project --with playwright python docs/livrables/build.py
@@ -31,6 +31,10 @@ def main() -> None:
         page.goto((HERE / "poster.html").as_uri(), wait_until="networkidle")
         page.pdf(
             path=HERE.parent / "poster.pdf", width="594mm", height="841mm", print_background=True
+        )
+        page.goto((HERE / "slides.html").as_uri(), wait_until="networkidle")
+        page.pdf(
+            path=HERE.parent / "slides.pdf", width="320mm", height="180mm", print_background=True
         )
         browser.close()
 
