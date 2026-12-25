@@ -114,5 +114,6 @@ Dorra Trabelsi, [@dorratrabelsi7](https://github.com/dorratrabelsi7) ·
 
 ## Livrables
 
-- Rapport : `docs/rapport.pdf` (en préparation)
-- Poster : `docs/poster.pdf` (en préparation)
+- [Rapport technique](docs/rapport.pdf)
+- [Poster A1](docs/poster.pdf)
+- Sources et génération des PDF : [docs/livrables/](docs/livrables/build.py)
