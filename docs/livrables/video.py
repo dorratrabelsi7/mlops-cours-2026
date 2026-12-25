@@ -82,7 +82,7 @@ def main() -> None:
         answer.wait_for(timeout=40_000)
         answer.scroll_into_view_if_needed()
         say(
-            "La réponse : probabilité de défaut, décision (1 = refus) et identifiant de prédiction.",
+            "La réponse : probabilité de défaut, décision (1 = refus) et identifiant.",
             14,
         )
 
